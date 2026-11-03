@@ -1,0 +1,126 @@
+package com.ingsis.snippetManager.engine;
+
+import com.ingsis.snippetManager.engine.dto.request.TestRequestDTO;
+import com.ingsis.snippetManager.engine.dto.response.RunSnippetResponseDTO;
+import com.ingsis.snippetManager.engine.dto.response.TestResponseDTO;
+import com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage;
+import com.ingsis.snippetManager.engine.supportedRules.FormatterSupportedRules;
+import com.ingsis.snippetManager.engine.supportedRules.LintSupportedRules;
+import com.ingsis.snippetManager.intermediate.azureStorageConfig.AssetService;
+import com.ingsis.snippetManager.redis.dto.testing.SnippetTestStatus;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import result.Result;
+
+@Service
+public class SnippetRunnerService {
+
+    private static final Logger logger = LoggerFactory.getLogger(SnippetRunnerService.class);
+    private static final String NOT_FOUND = "Snippet not found";
+
+    private final AssetService assetService;
+    private final LanguageEngineFactory languageEngineFactory;
+
+    public SnippetRunnerService(AssetService assetService, LanguageEngineFactory languageEngineFactory) {
+        this.assetService = assetService;
+        this.languageEngineFactory = languageEngineFactory;
+    }
+
+    public RunSnippetResponseDTO execute(SupportedLanguage language, UUID snippetId, String version,
+            List<String> inputs, Map<String, String> envs) {
+        String code = loadSnippet(snippetId);
+        if (code == null) {
+            return new RunSnippetResponseDTO(List.of(), List.of(NOT_FOUND));
+        }
+        return languageEngineFactory.getEngine(language).execute(code, version, inputs, envs);
+    }
+
+    public Result<UUID> format(UUID snippetId, UUID formatId, String version, FormatterSupportedRules rules,
+            SupportedLanguage language) {
+        String code = loadSnippet(snippetId);
+        if (code == null) {
+            return Result.failure(NOT_FOUND);
+        }
+        Result<String> formatted = languageEngineFactory.getEngine(language).format(code, version, rules);
+        String content = Results.valueOrNull(formatted);
+        if (content == null) {
+            logger.info("Format failed for {}: {}", snippetId, Results.errorOrNull(formatted));
+            return Result.failure("Failed to format: " + Results.errorOrNull(formatted));
+        }
+        logger.info("Formatted snippet {} (format request {})", snippetId, formatId);
+        return saveSnippet(snippetId, content);
+    }
+
+    public Result<String> analyze(UUID snippetId, String version, LintSupportedRules rules,
+            SupportedLanguage language) {
+        String code = loadSnippet(snippetId);
+        if (code == null) {
+            return Result.failure(NOT_FOUND);
+        }
+        return languageEngineFactory.getEngine(language).analyze(code, version, rules);
+    }
+
+    /**
+     * Parser validation only (syntax + semantics), without executing the snippet.
+     * The error includes the violated rule, line and column, as US #1/#2 require.
+     */
+    public Result<String> validate(UUID snippetId, SupportedLanguage language, String version) {
+        String code = loadSnippet(snippetId);
+        if (code == null) {
+            return Result.failure(NOT_FOUND);
+        }
+        Result<String> result = languageEngineFactory.getEngine(language).validate(code, version);
+        if (!result.isCorrect()) {
+            logger.info("Invalid snippet {}: {}", snippetId, Results.errorOrNull(result));
+        }
+        return result;
+    }
+
+    public TestResponseDTO test(TestRequestDTO dto) {
+        try {
+            RunSnippetResponseDTO execution = execute(dto.language(), dto.snippetId(), dto.version(), dto.inputs(),
+                    dto.envs());
+            if (!execution.errors().isEmpty()) {
+                return new TestResponseDTO(execution.outputs(), execution.errors(), SnippetTestStatus.FAILED);
+            }
+            List<String> actual = normalize(execution.outputs());
+            List<String> expected = normalize(dto.outputs());
+            if (!actual.equals(expected)) {
+                return new TestResponseDTO(execution.outputs(), List.of("Output mismatch"), SnippetTestStatus.FAILED);
+            }
+            return new TestResponseDTO(execution.outputs(), List.of(), SnippetTestStatus.PASSED);
+        } catch (RuntimeException ex) {
+            return new TestResponseDTO(List.of(), List.of("Internal test error: " + ex.getMessage()),
+                    SnippetTestStatus.FAILED);
+        }
+    }
+
+    private String loadSnippet(UUID id) {
+        ResponseEntity<String> response = assetService.getSnippet(id);
+        if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+            return null;
+        }
+        return response.getBody();
+    }
+
+    private Result<UUID> saveSnippet(UUID snippetId, String formattedContent) {
+        try {
+            assetService.saveSnippet(snippetId, formattedContent);
+            return Result.success(snippetId);
+        } catch (RuntimeException e) {
+            return Result.failure("Failed to save snippet");
+        }
+    }
+
+    private List<String> normalize(List<String> outputs) {
+        if (outputs == null) {
+            return List.of();
+        }
+        return outputs.stream().map(s -> s == null ? "null" : s.replace("\r\n", "\n").trim()).toList();
+    }
+}
