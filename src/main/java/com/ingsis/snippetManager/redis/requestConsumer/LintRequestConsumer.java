@@ -1,6 +1,7 @@
 package com.ingsis.snippetManager.redis.requestConsumer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ingsis.snippetManager.engine.Results;
 import com.ingsis.snippetManager.engine.SnippetRunnerService;
 import com.ingsis.snippetManager.redis.dto.lint.LintRequestEvent;
 import com.ingsis.snippetManager.redis.dto.lint.LintResultEvent;
@@ -8,6 +9,7 @@ import com.ingsis.snippetManager.redis.dto.lint.LintStatus;
 import com.ingsis.snippetManager.redis.resultProducer.LintResultProducer;
 import com.ingsis.snippetManager.status.SnippetStatusService;
 import jakarta.annotation.PreDestroy;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -74,8 +76,9 @@ public class LintRequestConsumer extends RedisStreamConsumer<String> {
                 }
 
                 LintStatus finalStatus = response.isCorrect() ? LintStatus.PASSED : LintStatus.FAILED;
+                List<String> violations = violationsOf(response);
                 redisTemplate.opsForStream().acknowledge(getStreamKey(), getGroupId(), record.getId());
-                publishWithRetry(ownerId, snippetId, finalStatus);
+                publishWithRetry(ownerId, snippetId, finalStatus, violations);
             } catch (Exception e) {
                 logger.error("[LINT] Fatal error processing record", e);
 
@@ -87,10 +90,22 @@ public class LintRequestConsumer extends RedisStreamConsumer<String> {
         });
     }
 
-    private void publishWithRetry(String ownerId, UUID snippetId, LintStatus status) {
+    /**
+     * PrintScript's LintService reports one violation per line (rule + position); a
+     * parse error is a single message. Sent to snippet-service for US #6.
+     */
+    static List<String> violationsOf(Result<String> response) {
+        String error = Results.errorOrNull(response);
+        if (error == null || error.isBlank()) {
+            return List.of();
+        }
+        return error.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
+    }
+
+    private void publishWithRetry(String ownerId, UUID snippetId, LintStatus status, List<String> violations) {
         for (int i = 1; i <= 3; i++) {
             try {
-                lintResultProducer.publish(new LintResultEvent(ownerId, snippetId, status));
+                lintResultProducer.publish(new LintResultEvent(ownerId, snippetId, status, violations));
                 return;
             } catch (Exception e) {
                 logger.warn("[LINT] Publish retry {} failed for Snippet({})", i, snippetId);

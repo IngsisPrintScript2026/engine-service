@@ -9,6 +9,8 @@ import com.ingsis.snippetManager.engine.dto.response.RunSnippetResponseDTO;
 import com.ingsis.snippetManager.engine.runner.CollectingEmitter;
 import com.ingsis.snippetManager.engine.supportedRules.FormatterSupportedRules;
 import com.ingsis.snippetManager.engine.supportedRules.LintSupportedRules;
+import engine.InputSupplier;
+import engine.OutputEmitter;
 import environment.Environment;
 import interpreter.DefaultInterpreter;
 import interpreter.Interpreter;
@@ -62,25 +64,33 @@ public class PrintScriptEngine implements LanguageEngine {
     @Override
     public RunSnippetResponseDTO execute(String code, String version, List<String> inputs, Map<String, String> envs) {
         CollectingEmitter emitter = new CollectingEmitter();
+        Iterator<String> pendingInputs = List.copyOf(inputs == null ? List.of() : inputs).iterator();
+        List<String> errors = execute(code, version, emitter,
+                prompt -> pendingInputs.hasNext() ? pendingInputs.next() : "", envs);
+        return new RunSnippetResponseDTO(emitter.outputs(), errors);
+    }
+
+    @Override
+    public List<String> execute(String code, String version, OutputEmitter output, InputSupplier input,
+            Map<String, String> envs) {
         try {
             Version parsedVersion = Version.fromString(version);
-            Iterator<String> pendingInputs = List.copyOf(inputs == null ? List.of() : inputs).iterator();
             Map<String, String> snippetEnv = envs == null ? Map.of() : new HashMap<>(envs);
 
             Interpreter interpreter = new DefaultInterpreter(ParserFactory.createParser(parsedVersion),
-                    new SemanticChecker(parsedVersion), emitter::emit, new DefaultFunctionRegistry(
-                            prompt -> pendingInputs.hasNext() ? pendingInputs.next() : "", snippetEnv::get));
+                    new SemanticChecker(parsedVersion), output::emit,
+                    new DefaultFunctionRegistry(input::readInput, snippetEnv::get));
 
             Result<SemanticEnvironment> result = interpreter.interpret(tokens(code), new SemanticEnvironment(),
                     new Environment());
             String error = Results.errorOrNull(result);
-            return new RunSnippetResponseDTO(emitter.outputs(), error == null ? List.of() : List.of(error));
+            return error == null ? List.of() : List.of(error);
         } catch (OutOfMemoryError e) {
-            return new RunSnippetResponseDTO(emitter.outputs(), List.of("Java heap space"));
+            return List.of("Java heap space");
         } catch (StackOverflowError e) {
-            return new RunSnippetResponseDTO(emitter.outputs(), List.of("Stack overflow"));
+            return List.of("Stack overflow");
         } catch (RuntimeException e) {
-            return new RunSnippetResponseDTO(emitter.outputs(), List.of(messageOf(e)));
+            return List.of(messageOf(e));
         }
     }
 
