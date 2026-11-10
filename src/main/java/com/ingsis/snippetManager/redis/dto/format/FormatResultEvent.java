@@ -2,5 +2,6 @@ package com.ingsis.snippetManager.redis.dto.format;
 
 import java.util.UUID;
 
-public record FormatResultEvent(String userId, UUID snippetId, FormatStatus status) {
+/** eventId: the request this result answers. */
+public record FormatResultEvent(UUID eventId, String userId, UUID snippetId, FormatStatus status) {
 }
