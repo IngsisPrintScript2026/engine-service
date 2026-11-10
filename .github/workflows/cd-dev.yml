@@ -16,6 +16,6 @@ jobs:
     with:
       java-version: "21"
       environment: "development"
-      service_name: "engine"
+      service_name: "engine-service"
       image_route: "ghcr.io/ingsisprintscript2026/engine-service:dev"
     secrets: inherit
