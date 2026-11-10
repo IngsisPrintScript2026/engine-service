@@ -77,6 +77,29 @@ dependencies {
 }
 
 /* =======================
+   PrintScript version
+   ======================= */
+
+// The parser version is resolved at build time ("latest.release"), so it is
+// written into a resource: the engine announces it and the snippet service
+// revalidates every snippet when it changes.
+def printscriptVersionDir = layout.buildDirectory.dir("generated/printscript")
+
+tasks.register("printscriptVersionFile") {
+    outputs.dir(printscriptVersionDir)
+    outputs.upToDateWhen { false }
+    doLast {
+        def parser = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts
+                .find { it.moduleVersion.id.name == "com.ingsis.parser" }
+        def file = printscriptVersionDir.get().file("printscript-version.properties").asFile
+        file.parentFile.mkdirs()
+        file.text = "version=${parser?.moduleVersion?.id?.version ?: 'unknown'}\n"
+    }
+}
+
+sourceSets.main.resources.srcDir(files(printscriptVersionDir).builtBy("printscriptVersionFile"))
+
+/* =======================
    New Relic
    ======================= */
 

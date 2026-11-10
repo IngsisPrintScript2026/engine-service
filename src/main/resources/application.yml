@@ -69,5 +69,9 @@ inbox:
   recovery-delay-ms: ${INBOX_RECOVERY_DELAY_MS:30000}
   processed-ttl-hours: ${INBOX_PROCESSED_TTL_HOURS:24}
 
+# Where the engine announces the parser version it runs (read by the snippet service)
+parser:
+  version-key: ${PARSER_VERSION_KEY:printscript:parser-version}
+
 bucket:
   url: ${BUCKET_URL}
