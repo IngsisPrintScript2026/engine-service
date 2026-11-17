@@ -17,6 +17,7 @@ class ParserVersionAnnouncerTest {
     private static final String KEY = "printscript:parser-version";
 
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
+
     @SuppressWarnings("unchecked")
     private final ValueOperations<String, String> values = mock(ValueOperations.class);
 

@@ -10,8 +10,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * US #12 and #15: a request is stored before it runs, so the engine resumes it
- * after a failure, never runs it twice and skips the one that keeps failing.
+ * US #12 and #15: a request is stored before it runs, so the engine resumes it after a failure,
+ * never runs it twice and skips the one that keeps failing.
  */
 class InboxProcessorTest {
 
@@ -78,7 +78,8 @@ class InboxProcessorTest {
         }
 
         String gaveUp = String.format(InboxProcessor.GAVE_UP, MAX_ATTEMPTS);
-        assertEquals(List.of("done:snippet-good", "failed:snippet-bad:" + gaveUp), handler.published);
+        assertEquals(
+                List.of("done:snippet-good", "failed:snippet-bad:" + gaveUp), handler.published);
         assertTrue(store.find(InboxType.LINT, "bad").orElseThrow().processed());
 
         processor.recover();

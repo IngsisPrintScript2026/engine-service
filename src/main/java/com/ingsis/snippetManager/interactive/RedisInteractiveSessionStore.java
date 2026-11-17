@@ -18,12 +18,14 @@ import org.springframework.stereotype.Component;
 
 /**
  * Keys per session (all with TTL, refreshed on every write):
+ *
  * <ul>
- * <li>{@code interactive:<id>:meta} hash with the session data</li>
- * <li>{@code interactive:<id>:events} list of JSON events (index = seq)</li>
- * <li>{@code interactive:<id>:inputs} list of the inputs, in order</li>
- * <li>{@code interactive:<id>:lease} instance running the session</li>
+ *   <li>{@code interactive:<id>:meta} hash with the session data
+ *   <li>{@code interactive:<id>:events} list of JSON events (index = seq)
+ *   <li>{@code interactive:<id>:inputs} list of the inputs, in order
+ *   <li>{@code interactive:<id>:lease} instance running the session
  * </ul>
+ *
  * and the set {@code interactive:running} with the sessions not finished yet.
  */
 @Component
@@ -35,7 +37,9 @@ public class RedisInteractiveSessionStore implements InteractiveSessionStore {
     private final ObjectMapper mapper;
     private final Duration ttl;
 
-    public RedisInteractiveSessionStore(StringRedisTemplate redis, ObjectMapper mapper,
+    public RedisInteractiveSessionStore(
+            StringRedisTemplate redis,
+            ObjectMapper mapper,
             @Value("${interactive.session-ttl:PT1H}") Duration ttl) {
         this.redis = redis;
         this.mapper = mapper;
@@ -62,12 +66,17 @@ public class RedisInteractiveSessionStore implements InteractiveSessionStore {
         if (meta.isEmpty()) {
             return Optional.empty();
         }
-        Map<String, String> envs = read((String) meta.get("envs"), new TypeReference<Map<String, String>>() {
-        });
-        return Optional.of(new InteractiveSession(sessionId, (String) meta.get("owner"),
-                UUID.fromString((String) meta.get("snippetId")),
-                SupportedLanguage.valueOf((String) meta.get("language")), (String) meta.get("version"), envs,
-                InteractiveStatus.valueOf((String) meta.get("status"))));
+        Map<String, String> envs =
+                read((String) meta.get("envs"), new TypeReference<Map<String, String>>() {});
+        return Optional.of(
+                new InteractiveSession(
+                        sessionId,
+                        (String) meta.get("owner"),
+                        UUID.fromString((String) meta.get("snippetId")),
+                        SupportedLanguage.valueOf((String) meta.get("language")),
+                        (String) meta.get("version"),
+                        envs,
+                        InteractiveStatus.valueOf((String) meta.get("status"))));
     }
 
     @Override
@@ -78,11 +87,16 @@ public class RedisInteractiveSessionStore implements InteractiveSessionStore {
     }
 
     @Override
-    public long appendEvent(String sessionId, InteractiveEventType type, String text, List<String> errors) {
+    public long appendEvent(
+            String sessionId, InteractiveEventType type, String text, List<String> errors) {
         String eventsKey = key(sessionId, "events");
         long seq = Objects.requireNonNullElse(redis.opsForList().size(eventsKey), 0L);
-        redis.opsForList().rightPush(eventsKey,
-                write(new InteractiveEvent(seq, type, text, errors == null ? List.of() : errors)));
+        redis.opsForList()
+                .rightPush(
+                        eventsKey,
+                        write(
+                                new InteractiveEvent(
+                                        seq, type, text, errors == null ? List.of() : errors)));
         touch(sessionId);
         return seq;
     }
@@ -94,12 +108,14 @@ public class RedisInteractiveSessionStore implements InteractiveSessionStore {
 
     @Override
     public List<InteractiveEvent> eventsFrom(String sessionId, long from) {
-        List<String> raw = redis.opsForList().range(key(sessionId, "events"), Math.max(0, from), -1);
+        List<String> raw =
+                redis.opsForList().range(key(sessionId, "events"), Math.max(0, from), -1);
         if (raw == null) {
             return List.of();
         }
-        return raw.stream().map(json -> read(json, new TypeReference<InteractiveEvent>() {
-        })).toList();
+        return raw.stream()
+                .map(json -> read(json, new TypeReference<InteractiveEvent>() {}))
+                .toList();
     }
 
     @Override
@@ -120,7 +136,8 @@ public class RedisInteractiveSessionStore implements InteractiveSessionStore {
 
     @Override
     public boolean tryAcquireLease(String sessionId, String holder, Duration leaseTtl) {
-        return Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(key(sessionId, "lease"), holder, leaseTtl));
+        return Boolean.TRUE.equals(
+                redis.opsForValue().setIfAbsent(key(sessionId, "lease"), holder, leaseTtl));
     }
 
     @Override

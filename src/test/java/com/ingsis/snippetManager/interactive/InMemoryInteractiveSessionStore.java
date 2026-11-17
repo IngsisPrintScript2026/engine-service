@@ -10,15 +10,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Shared by several service instances in the tests, like Redis in production.
- */
+/** Shared by several service instances in the tests, like Redis in production. */
 class InMemoryInteractiveSessionStore implements InteractiveSessionStore {
 
     private final Map<String, InteractiveSession> sessions = new ConcurrentHashMap<>();
     private final Map<String, List<InteractiveEvent>> events = new ConcurrentHashMap<>();
     private final Map<String, List<String>> inputs = new ConcurrentHashMap<>();
     private final Map<String, String> leases = new ConcurrentHashMap<>();
+
     /** While true, every write fails (simulates Redis being down). */
     final AtomicBoolean down = new AtomicBoolean(false);
 
@@ -36,13 +35,22 @@ class InMemoryInteractiveSessionStore implements InteractiveSessionStore {
 
     @Override
     public void markFinished(String sessionId) {
-        sessions.computeIfPresent(sessionId, (id, s) -> new InteractiveSession(id, s.owner(), s.snippetId(),
-                s.language(), s.version(), s.envs(), InteractiveStatus.FINISHED));
+        sessions.computeIfPresent(
+                sessionId,
+                (id, s) ->
+                        new InteractiveSession(
+                                id,
+                                s.owner(),
+                                s.snippetId(),
+                                s.language(),
+                                s.version(),
+                                s.envs(),
+                                InteractiveStatus.FINISHED));
     }
 
     @Override
-    public synchronized long appendEvent(String sessionId, InteractiveEventType type, String text,
-            List<String> errors) {
+    public synchronized long appendEvent(
+            String sessionId, InteractiveEventType type, String text, List<String> errors) {
         if (down.get()) {
             throw new IllegalStateException("Redis is down");
         }
@@ -60,7 +68,9 @@ class InMemoryInteractiveSessionStore implements InteractiveSessionStore {
     @Override
     public List<InteractiveEvent> eventsFrom(String sessionId, long from) {
         List<InteractiveEvent> snapshot = List.copyOf(events.get(sessionId)); // atomic, like LRANGE
-        return from >= snapshot.size() ? List.of() : new ArrayList<>(snapshot.subList((int) from, snapshot.size()));
+        return from >= snapshot.size()
+                ? List.of()
+                : new ArrayList<>(snapshot.subList((int) from, snapshot.size()));
     }
 
     @Override
@@ -105,8 +115,10 @@ class InMemoryInteractiveSessionStore implements InteractiveSessionStore {
 
     @Override
     public Set<String> runningSessionIds() {
-        return sessions.values().stream().filter(s -> s.status() == InteractiveStatus.RUNNING)
-                .map(InteractiveSession::id).collect(java.util.stream.Collectors.toSet());
+        return sessions.values().stream()
+                .filter(s -> s.status() == InteractiveStatus.RUNNING)
+                .map(InteractiveSession::id)
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     @Override

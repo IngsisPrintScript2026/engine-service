@@ -29,31 +29,36 @@ public class RunController {
     }
 
     @PostMapping("/execute")
-    public RunSnippetResponseDTO execute(@AuthenticationPrincipal Jwt jwt, @RequestBody RunSnippetRequestDTO dto) {
-        return service.execute(dto.language(), dto.snippetId(), dto.version(), dto.inputs(), dto.envs());
+    public RunSnippetResponseDTO execute(
+            @AuthenticationPrincipal Jwt jwt, @RequestBody RunSnippetRequestDTO dto) {
+        return service.execute(dto);
     }
 
     @PostMapping("/format")
     public UUID format(@AuthenticationPrincipal Jwt jwt, @RequestBody FormatRequestDTO dto) {
-        return Results.valueOrNull(service.format(dto.snippetId(), dto.formatId(), dto.version(),
-                dto.formatterSupportedRules(), dto.language()));
+        return Results.valueOrNull(service.format(dto));
     }
 
     @PostMapping("/analyze")
-    public ValidationResult analyze(@AuthenticationPrincipal Jwt jwt, @RequestBody LintRequestDTO dto) {
-        Result<String> result = service.analyze(dto.snippetId(), dto.version(), dto.rules(), dto.language());
-        String message = result.isCorrect() ? Results.valueOrNull(result) : Results.errorOrNull(result);
+    public ValidationResult analyze(
+            @AuthenticationPrincipal Jwt jwt, @RequestBody LintRequestDTO dto) {
+        Result<String> result =
+                service.analyze(dto.snippetId(), dto.version(), dto.rules(), dto.language());
+        String message =
+                result.isCorrect() ? Results.valueOrNull(result) : Results.errorOrNull(result);
         return new ValidationResult(message, result.isCorrect());
     }
 
     @PostMapping("/validate")
-    public ValidationResult validate(@AuthenticationPrincipal Jwt jwt, @RequestBody SimpleRunSnippet dto) {
+    public ValidationResult validate(
+            @AuthenticationPrincipal Jwt jwt, @RequestBody SimpleRunSnippet dto) {
         Result<String> result = service.validate(dto.snippetId(), dto.language(), dto.version());
         return new ValidationResult(Results.errorOrNull(result), result.isCorrect());
     }
 
     @PostMapping("/test")
-    public ResponseEntity<TestResponseDTO> test(@AuthenticationPrincipal Jwt jwt, @RequestBody TestRequestDTO dto) {
+    public ResponseEntity<TestResponseDTO> test(
+            @AuthenticationPrincipal Jwt jwt, @RequestBody TestRequestDTO dto) {
         return ResponseEntity.ok(service.test(dto));
     }
 }

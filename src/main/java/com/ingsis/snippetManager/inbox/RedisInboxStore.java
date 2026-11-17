@@ -10,8 +10,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Inbox on Redis (the engine has no database): a hash per request plus a sorted
- * set of the unfinished ones, scored by the time of their last attempt.
+ * Inbox on Redis (the engine has no database): a hash per request plus a sorted set of the
+ * unfinished ones, scored by the time of their last attempt.
  */
 @Component
 public class RedisInboxStore implements InboxStore {
@@ -23,7 +23,8 @@ public class RedisInboxStore implements InboxStore {
     private final StringRedisTemplate redis;
     private final Duration processedTtl;
 
-    public RedisInboxStore(StringRedisTemplate redis,
+    public RedisInboxStore(
+            StringRedisTemplate redis,
             @Value("${inbox.processed-ttl-hours:24}") long processedTtlHours) {
         this.redis = redis;
         this.processedTtl = Duration.ofHours(processedTtlHours);
@@ -39,7 +40,9 @@ public class RedisInboxStore implements InboxStore {
 
     @Override
     public boolean saveIfAbsent(InboxType type, String eventId, String payload) {
-        boolean created = Boolean.TRUE.equals(redis.opsForHash().putIfAbsent(key(type, eventId), PAYLOAD, payload));
+        boolean created =
+                Boolean.TRUE.equals(
+                        redis.opsForHash().putIfAbsent(key(type, eventId), PAYLOAD, payload));
         if (created) {
             redis.opsForZSet().add(unfinishedKey(type), eventId, System.currentTimeMillis());
         }
@@ -55,9 +58,13 @@ public class RedisInboxStore implements InboxStore {
         }
         Object attempts = fields.get(ATTEMPTS);
         Object result = fields.get(RESULT);
-        return Optional.of(new InboxEntry(eventId, type, payload.toString(),
-                attempts == null ? 0 : Integer.parseInt(attempts.toString()),
-                result == null ? null : result.toString()));
+        return Optional.of(
+                new InboxEntry(
+                        eventId,
+                        type,
+                        payload.toString(),
+                        attempts == null ? 0 : Integer.parseInt(attempts.toString()),
+                        result == null ? null : result.toString()));
     }
 
     @Override

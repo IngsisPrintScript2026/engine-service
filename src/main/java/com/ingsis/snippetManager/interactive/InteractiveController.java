@@ -38,22 +38,30 @@ public class InteractiveController {
     }
 
     @PostMapping
-    public StartInteractiveResponse start(@AuthenticationPrincipal Jwt jwt,
-            @RequestBody StartInteractiveRequest request) {
+    public StartInteractiveResponse start(
+            @AuthenticationPrincipal Jwt jwt, @RequestBody StartInteractiveRequest request) {
         return new StartInteractiveResponse(service.start(jwt.getSubject(), request));
     }
 
     @GetMapping("/{sessionId}/events")
-    public InteractiveEventsResponse events(@AuthenticationPrincipal Jwt jwt, @PathVariable String sessionId,
-            @RequestParam(defaultValue = "0") long from, @RequestParam(defaultValue = "20000") long waitMs) {
+    public InteractiveEventsResponse events(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String sessionId,
+            @RequestParam(defaultValue = "0") long from,
+            @RequestParam(defaultValue = "20000") long waitMs) {
         long wait = Math.max(0, Math.min(waitMs, MAX_WAIT_MS));
         return service.events(jwt.getSubject(), sessionId, from, Duration.ofMillis(wait));
     }
 
     @PostMapping("/{sessionId}/input")
-    public ResponseEntity<Void> input(@AuthenticationPrincipal Jwt jwt, @PathVariable String sessionId,
+    public ResponseEntity<Void> input(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String sessionId,
             @RequestBody InteractiveInputRequest request) {
-        service.sendInput(jwt.getSubject(), sessionId, request == null ? "" : request.value(),
+        service.sendInput(
+                jwt.getSubject(),
+                sessionId,
+                request == null ? "" : request.value(),
                 request == null ? null : request.index());
         return ResponseEntity.accepted().build();
     }

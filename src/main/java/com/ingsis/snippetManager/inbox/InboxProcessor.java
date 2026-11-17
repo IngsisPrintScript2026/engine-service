@@ -14,12 +14,10 @@ import org.springframework.stereotype.Service;
 /**
  * Inbox of the automatic lint and format (US #12 and #15).
  *
- * <p>
- * Every request is stored before it is processed. If the engine dies in the
- * middle, the request is still in the inbox and {@link #recover()} resumes it.
- * A request received twice (the snippet service sends it again when it gets no
- * answer) is not run again: the stored answer is published again. A request
- * that keeps failing is answered FAILED after {@code maxAttempts}, so one bad
+ * <p>Every request is stored before it is processed. If the engine dies in the middle, the request
+ * is still in the inbox and {@link #recover()} resumes it. A request received twice (the snippet
+ * service sends it again when it gets no answer) is not run again: the stored answer is published
+ * again. A request that keeps failing is answered FAILED after {@code maxAttempts}, so one bad
  * snippet does not block the rest.
  */
 @Service
@@ -34,13 +32,16 @@ public class InboxProcessor {
     private final Duration staleAfter;
 
     @Autowired
-    public InboxProcessor(InboxStore store, List<InboxHandler> handlers,
+    public InboxProcessor(
+            InboxStore store,
+            List<InboxHandler> handlers,
             @Value("${inbox.max-attempts:3}") int maxAttempts,
             @Value("${inbox.stale-after-seconds:120}") long staleAfterSeconds) {
         this(store, handlers, maxAttempts, Duration.ofSeconds(staleAfterSeconds));
     }
 
-    InboxProcessor(InboxStore store, List<InboxHandler> handlers, int maxAttempts, Duration staleAfter) {
+    InboxProcessor(
+            InboxStore store, List<InboxHandler> handlers, int maxAttempts, Duration staleAfter) {
         this.store = store;
         handlers.forEach(handler -> this.handlers.put(handler.type(), handler));
         this.maxAttempts = maxAttempts;
@@ -55,10 +56,14 @@ public class InboxProcessor {
         }
         Optional<InboxEntry> existing = store.find(type, eventId);
         if (existing.isPresent() && existing.get().processed()) {
-            logger.info("[INBOX] {} request {} already processed: publishing its result again", type, eventId);
+            logger.info(
+                    "[INBOX] {} request {} already processed: publishing its result again",
+                    type,
+                    eventId);
             publish(type, eventId, existing.get().result());
         } else {
-            logger.info("[INBOX] {} request {} already received and still in progress", type, eventId);
+            logger.info(
+                    "[INBOX] {} request {} already received and still in progress", type, eventId);
         }
     }
 
@@ -78,22 +83,29 @@ public class InboxProcessor {
             if (found.isEmpty() || found.get().processed()) {
                 return;
             }
-            InboxHandler handler = handlers.get(type);
-            String payload = found.get().payload();
-            int attempt = store.claim(type, eventId);
-            String result = attempt > maxAttempts
-                    ? handler.failure(payload, String.format(GAVE_UP, maxAttempts))
-                    : handler.handle(payload);
+            String result = run(type, found.get().payload(), store.claim(type, eventId));
             store.markProcessed(type, eventId, result);
             publish(type, eventId, result);
         } catch (Exception e) {
-            logger.error("[INBOX] {} request {} failed; it stays in the inbox to be retried", type, eventId, e);
+            logger.error(
+                    "[INBOX] {} request {} failed; it stays in the inbox to be retried",
+                    type,
+                    eventId,
+                    e);
         }
     }
 
+    /** Runs the request, or gives up on it once it failed too many times. */
+    private String run(InboxType type, String payload, int attempt) throws Exception {
+        InboxHandler handler = handlers.get(type);
+        return attempt > maxAttempts
+                ? handler.failure(payload, String.format(GAVE_UP, maxAttempts))
+                : handler.handle(payload);
+    }
+
     /**
-     * If the result cannot be published it is not lost: it is stored, and it is
-     * published again when the snippet service repeats the request.
+     * If the result cannot be published it is not lost: it is stored, and it is published again
+     * when the snippet service repeats the request.
      */
     private void publish(InboxType type, String eventId, String result) {
         try {

@@ -25,8 +25,11 @@ public class LintInboxHandler implements InboxHandler {
     private final SnippetStatusService statusService;
     private final ObjectMapper objectMapper;
 
-    public LintInboxHandler(SnippetRunnerService service, LintResultProducer producer,
-            SnippetStatusService statusService, ObjectMapper objectMapper) {
+    public LintInboxHandler(
+            SnippetRunnerService service,
+            LintResultProducer producer,
+            SnippetStatusService statusService,
+            ObjectMapper objectMapper) {
         this.service = service;
         this.producer = producer;
         this.statusService = statusService;
@@ -43,24 +46,41 @@ public class LintInboxHandler implements InboxHandler {
         LintRequestEvent event = objectMapper.readValue(payload, LintRequestEvent.class);
         logger.info("[LINT] Processing Snippet({})", event.snippetId());
         statusService.markLintPending(event.snippetId());
-        Result<String> response = service.analyze(event.snippetId(), event.version(), event.supportedRules(),
-                event.language());
+        Result<String> response =
+                service.analyze(
+                        event.snippetId(),
+                        event.version(),
+                        event.supportedRules(),
+                        event.language());
+        return objectMapper.writeValueAsString(
+                new LintResultEvent(
+                        event.eventId(),
+                        event.ownerId(),
+                        event.snippetId(),
+                        record(event, response),
+                        LintRequestConsumer.violationsOf(response)));
+    }
+
+    private LintStatus record(LintRequestEvent event, Result<String> response) {
         if (response.isCorrect()) {
             statusService.markLinted(event.snippetId());
-        } else {
-            statusService.markLintFailed(event.snippetId(), "LINT_ERRORS");
+            return LintStatus.PASSED;
         }
-        LintStatus status = response.isCorrect() ? LintStatus.PASSED : LintStatus.FAILED;
-        return objectMapper.writeValueAsString(new LintResultEvent(event.eventId(), event.ownerId(), event.snippetId(),
-                status, LintRequestConsumer.violationsOf(response)));
+        statusService.markLintFailed(event.snippetId(), "LINT_ERRORS");
+        return LintStatus.FAILED;
     }
 
     @Override
     public String failure(String payload, String reason) throws Exception {
         LintRequestEvent event = objectMapper.readValue(payload, LintRequestEvent.class);
         statusService.markLintFailed(event.snippetId(), reason);
-        return objectMapper.writeValueAsString(new LintResultEvent(event.eventId(), event.ownerId(), event.snippetId(),
-                LintStatus.FAILED, List.of(reason)));
+        return objectMapper.writeValueAsString(
+                new LintResultEvent(
+                        event.eventId(),
+                        event.ownerId(),
+                        event.snippetId(),
+                        LintStatus.FAILED,
+                        List.of(reason)));
     }
 
     @Override

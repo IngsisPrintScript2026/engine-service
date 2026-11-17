@@ -6,10 +6,9 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Durable state of the interactive executions. Events and inputs are
- * append-only queues: a client that loses connection reads again from its
- * cursor, and an engine that goes down replays the execution with the inputs
- * already received.
+ * Durable state of the interactive executions. Events and inputs are append-only queues: a client
+ * that loses connection reads again from its cursor, and an engine that goes down replays the
+ * execution with the inputs already received.
  */
 public interface InteractiveSessionStore {
 
@@ -34,10 +33,7 @@ public interface InteractiveSessionStore {
     /** The index-th input the user sent (0-based), if it already arrived. */
     Optional<String> input(String sessionId, int index);
 
-    /**
-     * Takes ownership of the execution if nobody holds it (or the holder stopped
-     * renewing it).
-     */
+    /** Takes ownership of the execution if nobody holds it (or the holder stopped renewing it). */
     boolean tryAcquireLease(String sessionId, String holder, Duration ttl);
 
     /** Returns false if the lease was lost (another instance took the session). */

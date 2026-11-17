@@ -25,9 +25,11 @@ public class RedisSnippetStatusRepository {
     public void save(UUID snippetId, FormatStatus status) {
         redis.opsForValue().set(PREFIX + snippetId, status.name());
     }
+
     public void save(UUID snippetId, LintStatus status) {
         redis.opsForValue().set(PREFIX + snippetId, status.name());
     }
+
     public void save(UUID snippetId, SnippetTestStatus status) {
         redis.opsForValue().set(PREFIX + snippetId, status.name());
     }

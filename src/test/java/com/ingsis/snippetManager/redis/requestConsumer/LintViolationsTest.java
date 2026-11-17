@@ -11,28 +11,32 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import result.Result;
 
-/**
- * US #6: the lint result sent to snippet-service carries one entry per broken
- * rule.
- */
+/** US #6: the lint result sent to snippet-service carries one entry per broken rule. */
 class LintViolationsTest {
 
     @Test
     void passedLintHasNoViolations() {
-        assertEquals(List.of(), LintRequestConsumer.violationsOf(Result.success("SCA analysis passed")));
+        assertEquals(
+                List.of(), LintRequestConsumer.violationsOf(Result.success("SCA analysis passed")));
     }
 
     @Test
     void splitsOneViolationPerLineIgnoringBlanks() {
         Result<String> failed = Result.failure("rule A at line 1\n\n  rule B at line 2  \n");
 
-        assertEquals(List.of("rule A at line 1", "rule B at line 2"), LintRequestConsumer.violationsOf(failed));
+        assertEquals(
+                List.of("rule A at line 1", "rule B at line 2"),
+                LintRequestConsumer.violationsOf(failed));
     }
 
     @Test
     void realPrintScriptViolationsMentionTheBrokenIdentifier() {
-        Result<String> lint = new PrintScriptEngine().analyze("let my_var: number = 1;\nlet other_var: number = 2;",
-                "1.0", new LintSupportedRules(Map.of("identifier_format", "camel case")));
+        Result<String> lint =
+                new PrintScriptEngine()
+                        .analyze(
+                                "let my_var: number = 1;\nlet other_var: number = 2;",
+                                "1.0",
+                                new LintSupportedRules(Map.of("identifier_format", "camel case")));
 
         List<String> violations = LintRequestConsumer.violationsOf(lint);
 

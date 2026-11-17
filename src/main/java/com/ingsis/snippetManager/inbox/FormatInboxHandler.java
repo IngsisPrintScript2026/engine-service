@@ -2,6 +2,7 @@ package com.ingsis.snippetManager.inbox;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ingsis.snippetManager.engine.SnippetRunnerService;
+import com.ingsis.snippetManager.engine.dto.request.FormatRequestDTO;
 import com.ingsis.snippetManager.redis.dto.format.FormatRequestEvent;
 import com.ingsis.snippetManager.redis.dto.format.FormatResultEvent;
 import com.ingsis.snippetManager.redis.dto.format.FormatStatus;
@@ -24,8 +25,11 @@ public class FormatInboxHandler implements InboxHandler {
     private final SnippetStatusService statusService;
     private final ObjectMapper objectMapper;
 
-    public FormatInboxHandler(SnippetRunnerService service, FormatResultProducer producer,
-            SnippetStatusService statusService, ObjectMapper objectMapper) {
+    public FormatInboxHandler(
+            SnippetRunnerService service,
+            FormatResultProducer producer,
+            SnippetStatusService statusService,
+            ObjectMapper objectMapper) {
         this.service = service;
         this.producer = producer;
         this.statusService = statusService;
@@ -42,18 +46,29 @@ public class FormatInboxHandler implements InboxHandler {
         FormatRequestEvent event = objectMapper.readValue(payload, FormatRequestEvent.class);
         logger.info("[FORMAT] Processing Snippet({})", event.snippetId());
         statusService.markFormatPending(event.snippetId());
-        Result<UUID> formatted = service.format(event.snippetId(), event.formatId(), event.version(), event.rules(),
-                event.language());
-        FormatStatus status;
+        Result<UUID> formatted =
+                service.format(
+                        new FormatRequestDTO(
+                                event.snippetId(),
+                                event.formatId(),
+                                event.version(),
+                                event.language(),
+                                event.rules()));
+        return objectMapper.writeValueAsString(
+                new FormatResultEvent(
+                        event.eventId(),
+                        event.ownerId(),
+                        event.snippetId(),
+                        record(event.snippetId(), formatted)));
+    }
+
+    private FormatStatus record(UUID snippetId, Result<UUID> formatted) {
         if (formatted.isCorrect()) {
-            statusService.markFormatted(event.snippetId());
-            status = FormatStatus.PASSED;
-        } else {
-            statusService.markFormatFailed(event.snippetId(), "FORMAT_ERROR");
-            status = FormatStatus.FAILED;
+            statusService.markFormatted(snippetId);
+            return FormatStatus.PASSED;
         }
-        return objectMapper
-                .writeValueAsString(new FormatResultEvent(event.eventId(), event.ownerId(), event.snippetId(), status));
+        statusService.markFormatFailed(snippetId, "FORMAT_ERROR");
+        return FormatStatus.FAILED;
     }
 
     @Override
@@ -61,7 +76,8 @@ public class FormatInboxHandler implements InboxHandler {
         FormatRequestEvent event = objectMapper.readValue(payload, FormatRequestEvent.class);
         statusService.markFormatFailed(event.snippetId(), reason);
         return objectMapper.writeValueAsString(
-                new FormatResultEvent(event.eventId(), event.ownerId(), event.snippetId(), FormatStatus.FAILED));
+                new FormatResultEvent(
+                        event.eventId(), event.ownerId(), event.snippetId(), FormatStatus.FAILED));
     }
 
     @Override

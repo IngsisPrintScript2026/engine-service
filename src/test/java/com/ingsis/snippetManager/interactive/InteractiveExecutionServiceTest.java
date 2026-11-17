@@ -26,7 +26,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 class InteractiveExecutionServiceTest {
 
-    private static final String GREETER = """
+    private static final String GREETER =
+            """
             const name: string = readInput("Name:");
             println("Hi " + name);
             const city: string = readInput("City:");
@@ -47,15 +48,16 @@ class InteractiveExecutionServiceTest {
         InteractiveExecutionService engine = newInstance(10_000);
         String id = start(engine, GREETER);
 
-        List<InteractiveEvent> seen = waitFor(engine, id,
-                events -> hasType(events, InteractiveEventType.INPUT_REQUEST));
+        List<InteractiveEvent> seen =
+                waitFor(engine, id, events -> hasType(events, InteractiveEventType.INPUT_REQUEST));
         assertEquals(List.of("Name:"), outputs(seen), "only the first prompt before answering");
 
         engine.sendInput("user-1", id, "Ana");
         waitFor(engine, id, events -> count(events, InteractiveEventType.INPUT_REQUEST) == 2);
         engine.sendInput("user-1", id, "Rosario");
 
-        List<InteractiveEvent> all = waitFor(engine, id, events -> hasType(events, InteractiveEventType.FINISHED));
+        List<InteractiveEvent> all =
+                waitFor(engine, id, events -> hasType(events, InteractiveEventType.FINISHED));
         assertEquals(List.of("Name:", "Hi Ana", "City:", "Ana from Rosario"), outputs(all));
         assertEquals(List.of(), last(all).errors());
         assertEquals(InteractiveStatus.FINISHED, store.find(id).orElseThrow().status());
@@ -78,11 +80,13 @@ class InteractiveExecutionServiceTest {
         InteractiveExecutionService second = newInstance(10_000);
         second.recoverOrphanSessions();
 
-        List<InteractiveEvent> all = waitFor(second, id, events -> hasType(events, InteractiveEventType.FINISHED));
+        List<InteractiveEvent> all =
+                waitFor(second, id, events -> hasType(events, InteractiveEventType.FINISHED));
         assertEquals(List.of("Name:", "Hi Ana", "City:", "Ana from Rosario"), outputs(all));
         assertEquals(2, count(all, InteractiveEventType.INPUT_REQUEST));
         for (int i = 0; i < all.size(); i++) {
-            assertEquals(i, all.get(i).seq(), "seq must be contiguous: the client cursor stays valid");
+            assertEquals(
+                    i, all.get(i).seq(), "seq must be contiguous: the client cursor stays valid");
         }
     }
 
@@ -102,7 +106,8 @@ class InteractiveExecutionServiceTest {
         waitFor(engine, id, events -> count(events, InteractiveEventType.INPUT_REQUEST) == 2);
         engine.sendInput("user-1", id, "Rosario");
 
-        List<InteractiveEvent> all = waitFor(engine, id, events -> hasType(events, InteractiveEventType.FINISHED));
+        List<InteractiveEvent> all =
+                waitFor(engine, id, events -> hasType(events, InteractiveEventType.FINISHED));
         assertEquals(List.of("Name:", "Hi Ana", "City:", "Ana from Rosario"), outputs(all));
     }
 
@@ -127,10 +132,12 @@ class InteractiveExecutionServiceTest {
 
         engine.sendInput("user-1", id, "Ana", 0L);
         engine.sendInput("user-1", id, "Ana", 0L); // retry after a lost response
-        assertThrows(ResponseStatusException.class, () -> engine.sendInput("user-1", id, "skip", 5L));
+        assertThrows(
+                ResponseStatusException.class, () -> engine.sendInput("user-1", id, "skip", 5L));
         engine.sendInput("user-1", id, "Rosario", 1L);
 
-        List<InteractiveEvent> all = waitFor(engine, id, events -> hasType(events, InteractiveEventType.FINISHED));
+        List<InteractiveEvent> all =
+                waitFor(engine, id, events -> hasType(events, InteractiveEventType.FINISHED));
         assertEquals(List.of("Name:", "Hi Ana", "City:", "Ana from Rosario"), outputs(all));
     }
 
@@ -139,7 +146,9 @@ class InteractiveExecutionServiceTest {
         InteractiveExecutionService engine = newInstance(10_000);
         String id = start(engine, "println(1);");
 
-        assertThrows(ResponseStatusException.class, () -> engine.events("intruder", id, 0, Duration.ZERO));
+        assertThrows(
+                ResponseStatusException.class,
+                () -> engine.events("intruder", id, 0, Duration.ZERO));
         assertThrows(ResponseStatusException.class, () -> engine.sendInput("intruder", id, "x"));
     }
 
@@ -148,16 +157,27 @@ class InteractiveExecutionServiceTest {
         InteractiveExecutionService engine = newInstance(2);
         String id = start(engine, "println(1);\nprintln(2);\nprintln(3);");
 
-        List<InteractiveEvent> all = waitFor(engine, id, events -> hasType(events, InteractiveEventType.FINISHED));
+        List<InteractiveEvent> all =
+                waitFor(engine, id, events -> hasType(events, InteractiveEventType.FINISHED));
 
         assertEquals(List.of("1", "2"), outputs(all));
-        assertTrue(last(all).errors().get(0).contains("Output limit"), () -> last(all).errors().toString());
+        assertTrue(
+                last(all).errors().get(0).contains("Output limit"),
+                () -> last(all).errors().toString());
     }
 
     private InteractiveExecutionService newInstance(int maxEvents) {
-        InteractiveExecutionService instance = new InteractiveExecutionService(store, assets,
-                new LanguageEngineFactory(), 4, Duration.ofSeconds(15), Duration.ofSeconds(10), Duration.ofMillis(10),
-                maxEvents);
+        InteractiveExecutionService instance =
+                new InteractiveExecutionService(
+                        store,
+                        assets,
+                        new LanguageEngineFactory(),
+                        new InteractiveSettings(
+                                4,
+                                Duration.ofSeconds(15),
+                                Duration.ofSeconds(10),
+                                Duration.ofMillis(10),
+                                maxEvents));
         instances.add(instance);
         return instance;
     }
@@ -165,15 +185,20 @@ class InteractiveExecutionServiceTest {
     private String start(InteractiveExecutionService engine, String code) {
         UUID snippetId = UUID.randomUUID();
         when(assets.getSnippet(any())).thenReturn(ResponseEntity.ok(code));
-        return engine.start("user-1",
-                new StartInteractiveRequest(snippetId, SupportedLanguage.PRINTSCRIPT, "1.1", Map.of()));
+        return engine.start(
+                "user-1",
+                new StartInteractiveRequest(
+                        snippetId, SupportedLanguage.PRINTSCRIPT, "1.1", Map.of()));
     }
 
-    private List<InteractiveEvent> waitFor(InteractiveExecutionService engine, String id,
+    private List<InteractiveEvent> waitFor(
+            InteractiveExecutionService engine,
+            String id,
             Predicate<List<InteractiveEvent>> condition) {
         Instant deadline = Instant.now().plusSeconds(10);
         while (Instant.now().isBefore(deadline)) {
-            List<InteractiveEvent> events = engine.events("user-1", id, 0, Duration.ofMillis(50)).events();
+            List<InteractiveEvent> events =
+                    engine.events("user-1", id, 0, Duration.ofMillis(50)).events();
             if (condition.test(events)) {
                 return events;
             }
@@ -200,7 +225,9 @@ class InteractiveExecutionServiceTest {
     }
 
     private static List<String> outputs(List<InteractiveEvent> events) {
-        return events.stream().filter(e -> e.type() == InteractiveEventType.OUTPUT).map(InteractiveEvent::text)
+        return events.stream()
+                .filter(e -> e.type() == InteractiveEventType.OUTPUT)
+                .map(InteractiveEvent::text)
                 .toList();
     }
 

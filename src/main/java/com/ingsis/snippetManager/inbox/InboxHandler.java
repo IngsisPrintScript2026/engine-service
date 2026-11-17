@@ -6,8 +6,8 @@ public interface InboxHandler {
     InboxType type();
 
     /**
-     * Runs the request and returns the result event. Throwing means "could not be
-     * processed now": it will be tried again.
+     * Runs the request and returns the result event. Throwing means "could not be processed now":
+     * it will be tried again.
      */
     String handle(String payload) throws Exception;
 

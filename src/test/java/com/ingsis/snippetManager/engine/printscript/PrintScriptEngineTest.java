@@ -20,8 +20,12 @@ class PrintScriptEngineTest {
 
     @Test
     void executesAndCollectsPrintlnOutputs() {
-        RunSnippetResponseDTO run = engine.execute("let a: number = 2;\nprintln(a + 3);\nprintln(\"hola\");", "1.0",
-                List.of(), Map.of());
+        RunSnippetResponseDTO run =
+                engine.execute(
+                        "let a: number = 2;\nprintln(a + 3);\nprintln(\"hola\");",
+                        "1.0",
+                        List.of(),
+                        Map.of());
 
         assertEquals(List.of(), run.errors());
         assertEquals(List.of("5", "hola"), run.outputs());
@@ -41,9 +45,14 @@ class PrintScriptEngineTest {
     void readEnvUsesRequestEnvsNotServerEnvironment() {
         String code = "const value: string = readEnv(\"SNIPPET_VAR\");\nprintln(value);";
 
-        RunSnippetResponseDTO withEnv = engine.execute(code, "1.1", List.of(), Map.of("SNIPPET_VAR", "bar"));
-        RunSnippetResponseDTO serverEnv = engine.execute("const value: string = readEnv(\"PATH\");\nprintln(value);",
-                "1.1", List.of(), Map.of());
+        RunSnippetResponseDTO withEnv =
+                engine.execute(code, "1.1", List.of(), Map.of("SNIPPET_VAR", "bar"));
+        RunSnippetResponseDTO serverEnv =
+                engine.execute(
+                        "const value: string = readEnv(\"PATH\");\nprintln(value);",
+                        "1.1",
+                        List.of(),
+                        Map.of());
 
         assertEquals(List.of("bar"), withEnv.outputs());
         assertFalse(serverEnv.errors().isEmpty(), "server env vars must not leak into snippets");
@@ -67,9 +76,19 @@ class PrintScriptEngineTest {
 
     @Test
     void formatAppliesRules() {
-        FormatterSupportedRules rules = new FormatterSupportedRules(Map.of(
-                "enforce-spacing-before-colon-in-declaration", true, "enforce-spacing-after-colon-in-declaration", true,
-                "enforce-spacing-around-equals", true, "indent-inside-if", 4, "line-breaks-after-println", 0));
+        FormatterSupportedRules rules =
+                new FormatterSupportedRules(
+                        Map.of(
+                                "enforce-spacing-before-colon-in-declaration",
+                                true,
+                                "enforce-spacing-after-colon-in-declaration",
+                                true,
+                                "enforce-spacing-around-equals",
+                                true,
+                                "indent-inside-if",
+                                4,
+                                "line-breaks-after-println",
+                                0));
 
         Result<String> formatted = engine.format("let a:number=1;", "1.0", rules);
 
@@ -79,7 +98,8 @@ class PrintScriptEngineTest {
 
     @Test
     void analyzeReportsIdentifierFormatViolations() {
-        LintSupportedRules camel = new LintSupportedRules(Map.of("identifier_format", "camel case"));
+        LintSupportedRules camel =
+                new LintSupportedRules(Map.of("identifier_format", "camel case"));
 
         Result<String> ok = engine.analyze("let myVar: number = 1;", "1.0", camel);
         Result<String> bad = engine.analyze("let my_var: number = 1;", "1.0", camel);
@@ -91,23 +111,39 @@ class PrintScriptEngineTest {
     @Test
     void formatPassesAnyPrintScriptRuleThrough() {
         // A rule the old fixed record could not express.
-        FormatterSupportedRules rules = new FormatterSupportedRules(
-                Map.of("if-brace-below-line", true, "indent-inside-if", 2));
+        FormatterSupportedRules rules =
+                new FormatterSupportedRules(
+                        Map.of("if-brace-below-line", true, "indent-inside-if", 2));
 
         Result<String> formatted = engine.format("if (true) {\nprintln(1);\n}", "1.1", rules);
 
         assertTrue(formatted.isCorrect(), () -> String.valueOf(Results.errorOrNull(formatted)));
-        assertTrue(Results.valueOrNull(formatted).contains(")\n{"), () -> Results.valueOrNull(formatted));
+        assertTrue(
+                Results.valueOrNull(formatted).contains(")\n{"),
+                () -> Results.valueOrNull(formatted));
     }
 
     @Test
     void rulesTravelAsAPlainJsonObject() throws Exception {
-        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        LintSupportedRules rules = new LintSupportedRules(Map.of("identifier_format", "snake case"));
+        com.fasterxml.jackson.databind.ObjectMapper mapper =
+                new com.fasterxml.jackson.databind.ObjectMapper();
+        LintSupportedRules rules =
+                new LintSupportedRules(Map.of("identifier_format", "snake case"));
 
         String json = mapper.writeValueAsString(rules);
 
         assertEquals("{\"identifier_format\":\"snake case\"}", json);
         assertEquals(rules, mapper.readValue(json, LintSupportedRules.class));
+    }
+
+    @Test
+    void noRulesMeansNoConfigFile() {
+        org.junit.jupiter.api.Assertions.assertNull(PrintScriptRules.formatConfig(null));
+        org.junit.jupiter.api.Assertions.assertNull(PrintScriptRules.lintConfig(null));
+        org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalStateException.class,
+                () ->
+                        PrintScriptRules.formatConfig(
+                                new FormatterSupportedRules(Map.of("x", new Object()))));
     }
 }

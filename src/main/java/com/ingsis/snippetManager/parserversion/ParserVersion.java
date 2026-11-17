@@ -10,15 +10,23 @@ public final class ParserVersion {
     static final String RESOURCE = "/printscript-version.properties";
     static final String UNKNOWN = "unknown";
 
-    private ParserVersion() {
-    }
+    private ParserVersion() {}
 
     /** The build writes it into a resource (see build.gradle). */
     public static String current() {
         try (InputStream in = ParserVersion.class.getResourceAsStream(RESOURCE)) {
-            if (in == null) {
-                return UNKNOWN;
-            }
+            return read(in);
+        } catch (IOException e) {
+            return UNKNOWN;
+        }
+    }
+
+    /** The version in a properties stream, or "unknown" when it is missing or unreadable. */
+    static String read(InputStream in) {
+        if (in == null) {
+            return UNKNOWN;
+        }
+        try {
             Properties properties = new Properties();
             properties.load(in);
             return properties.getProperty("version", UNKNOWN).trim();

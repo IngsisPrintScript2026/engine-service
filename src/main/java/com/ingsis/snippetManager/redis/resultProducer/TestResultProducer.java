@@ -19,7 +19,9 @@ public class TestResultProducer {
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
 
-    public TestResultProducer(@Value("${redis.streams.testResult}") String streamKey, StringRedisTemplate redis,
+    public TestResultProducer(
+            @Value("${redis.streams.testResult}") String streamKey,
+            StringRedisTemplate redis,
             ObjectMapper objectMapper) {
         this.streamKey = streamKey;
         this.redis = redis;
@@ -27,7 +29,8 @@ public class TestResultProducer {
     }
 
     public void emit(String jsonMessage) {
-        ObjectRecord<String, String> record = StreamRecords.newRecord().ofObject(jsonMessage).withStreamKey(streamKey);
+        ObjectRecord<String, String> record =
+                StreamRecords.newRecord().ofObject(jsonMessage).withStreamKey(streamKey);
         redis.opsForStream().add(record);
     }
 

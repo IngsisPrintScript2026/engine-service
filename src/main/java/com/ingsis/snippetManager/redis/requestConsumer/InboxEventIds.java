@@ -7,12 +7,11 @@ import org.springframework.data.redis.connection.stream.ObjectRecord;
 /** Identity of a request for the inbox. */
 final class InboxEventIds {
 
-    private InboxEventIds() {
-    }
+    private InboxEventIds() {}
 
     /**
-     * The eventId of the outbox row. A message without it (older snippet service or
-     * unreadable body) falls back to the id of the stream record.
+     * The eventId of the outbox row. A message without it (older snippet service or unreadable
+     * body) falls back to the id of the stream record.
      */
     static String of(ObjectMapper objectMapper, ObjectRecord<String, String> record) {
         try {

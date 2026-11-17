@@ -18,6 +18,7 @@ public class SnippetStatusServiceImpl implements SnippetStatusService {
     public void markFormatPending(UUID id) {
         repo.save(id, FormatStatus.PENDING);
     }
+
     public void markLintPending(UUID id) {
         repo.save(id, LintStatus.PENDING);
     }
@@ -30,6 +31,7 @@ public class SnippetStatusServiceImpl implements SnippetStatusService {
     public void markFormatted(UUID id) {
         repo.save(id, FormatStatus.PASSED);
     }
+
     public void markLinted(UUID id) {
         repo.save(id, FormatStatus.PASSED);
     }
@@ -42,6 +44,7 @@ public class SnippetStatusServiceImpl implements SnippetStatusService {
     public void markFormatFailed(UUID id, String reason) {
         repo.save(id, FormatStatus.FAILED);
     }
+
     public void markLintFailed(UUID id, String reason) {
         repo.save(id, FormatStatus.FAILED);
     }
@@ -50,5 +53,4 @@ public class SnippetStatusServiceImpl implements SnippetStatusService {
     public void markTestFailed(UUID snippetId, String reason) {
         repo.save(snippetId, FormatStatus.FAILED);
     }
-
 }

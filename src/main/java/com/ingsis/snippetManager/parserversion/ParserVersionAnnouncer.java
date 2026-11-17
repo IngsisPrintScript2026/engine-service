@@ -10,9 +10,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Publishes the parser version in Redis. The snippet service compares it with
- * the one its snippets were validated against and revalidates them all when a
- * new engine (with a new parser) is deployed.
+ * Publishes the parser version in Redis. The snippet service compares it with the one its snippets
+ * were validated against and revalidates them all when a new engine (with a new parser) is
+ * deployed.
  */
 @Component
 @Profile("!test")
@@ -27,7 +27,8 @@ public class ParserVersionAnnouncer {
     private boolean announced;
 
     @Autowired
-    public ParserVersionAnnouncer(StringRedisTemplate redis,
+    public ParserVersionAnnouncer(
+            StringRedisTemplate redis,
             @Value("${parser.version-key:printscript:parser-version}") String versionKey) {
         this(redis, versionKey, ParserVersion.current());
     }

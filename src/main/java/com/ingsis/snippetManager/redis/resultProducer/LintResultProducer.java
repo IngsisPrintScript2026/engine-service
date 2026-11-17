@@ -19,7 +19,9 @@ public class LintResultProducer {
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
 
-    public LintResultProducer(@Value("${redis.streams.lintResult}") String streamKey, StringRedisTemplate redis,
+    public LintResultProducer(
+            @Value("${redis.streams.lintResult}") String streamKey,
+            StringRedisTemplate redis,
             ObjectMapper objectMapper) {
         this.streamKey = streamKey;
         this.redis = redis;
@@ -27,7 +29,8 @@ public class LintResultProducer {
     }
 
     public void emit(String jsonMessage) {
-        ObjectRecord<String, String> record = StreamRecords.newRecord().ofObject(jsonMessage).withStreamKey(streamKey);
+        ObjectRecord<String, String> record =
+                StreamRecords.newRecord().ofObject(jsonMessage).withStreamKey(streamKey);
         redis.opsForStream().add(record);
     }
 

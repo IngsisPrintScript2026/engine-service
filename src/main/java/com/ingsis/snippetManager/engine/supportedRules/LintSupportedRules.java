@@ -7,16 +7,19 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The active linter rules of a user, keyed with PrintScript's own config keys
- * (e.g. "enforce-spacing-around-equals"). Serialized as that plain JSON object,
- * so the engine hands it to PrintScript untouched and new rules need no code
- * here. Unknown keys (e.g. from an older message) are ignored by PrintScript.
+ * The active linter rules of a user, keyed with PrintScript's own config keys (e.g.
+ * "enforce-spacing-around-equals"). Serialized as that plain JSON object, so the engine hands it to
+ * PrintScript untouched and new rules need no code here. Unknown keys (e.g. from an older message)
+ * are ignored by PrintScript.
  */
 public record LintSupportedRules(Map<String, Object> config) {
 
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public LintSupportedRules {
-        config = config == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(config));
+        config =
+                config == null
+                        ? Map.of()
+                        : Collections.unmodifiableMap(new LinkedHashMap<>(config));
     }
 
     @JsonValue

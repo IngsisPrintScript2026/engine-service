@@ -19,17 +19,22 @@ public class FormatResultProducer {
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
 
-    public FormatResultProducer(@Value("${redis.streams.formatResult}") String streamKey, StringRedisTemplate redis,
+    public FormatResultProducer(
+            @Value("${redis.streams.formatResult}") String streamKey,
+            StringRedisTemplate redis,
             ObjectMapper objectMapper) {
         this.streamKey = streamKey;
         this.redis = redis;
         this.objectMapper = objectMapper;
     }
+
     public void emit(String jsonMessage) {
-        ObjectRecord<String, String> record = StreamRecords.newRecord().ofObject(jsonMessage).withStreamKey(streamKey);
+        ObjectRecord<String, String> record =
+                StreamRecords.newRecord().ofObject(jsonMessage).withStreamKey(streamKey);
 
         redis.opsForStream().add(record);
     }
+
     public void publish(FormatResultEvent event) {
         try {
             String json = objectMapper.writeValueAsString(event);

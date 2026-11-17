@@ -5,13 +5,11 @@ import result.IncorrectResult;
 import result.Result;
 
 /**
- * Accessors for PrintScript's sealed {@link Result} (CorrectResult#value /
- * IncorrectResult#error).
+ * Accessors for PrintScript's sealed {@link Result} (CorrectResult#value / IncorrectResult#error).
  */
 public final class Results {
 
-    private Results() {
-    }
+    private Results() {}
 
     public static <T> T valueOrNull(Result<T> result) {
         if (result instanceof CorrectResult<T> correct) {
