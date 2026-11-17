@@ -2,6 +2,7 @@ package com.ingsis.snippetManager.parserversion;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -25,6 +26,7 @@ public class ParserVersionAnnouncer {
     private final String version;
     private boolean announced;
 
+    @Autowired
     public ParserVersionAnnouncer(StringRedisTemplate redis,
             @Value("${parser.version-key:printscript:parser-version}") String versionKey) {
         this(redis, versionKey, ParserVersion.current());
