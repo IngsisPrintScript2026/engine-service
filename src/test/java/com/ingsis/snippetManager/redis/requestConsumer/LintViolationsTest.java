@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ingsis.snippetManager.engine.printscript.PrintScriptEngine;
 import com.ingsis.snippetManager.engine.supportedRules.LintSupportedRules;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import result.Result;
 
@@ -31,7 +32,7 @@ class LintViolationsTest {
     @Test
     void realPrintScriptViolationsMentionTheBrokenIdentifier() {
         Result<String> lint = new PrintScriptEngine().analyze("let my_var: number = 1;\nlet other_var: number = 2;",
-                "1.0", new LintSupportedRules(false, false, "camel case"));
+                "1.0", new LintSupportedRules(Map.of("identifier_format", "camel case")));
 
         List<String> violations = LintRequestConsumer.violationsOf(lint);
 

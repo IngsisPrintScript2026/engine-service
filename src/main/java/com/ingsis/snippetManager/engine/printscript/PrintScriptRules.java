@@ -6,14 +6,13 @@ import com.ingsis.snippetManager.engine.supportedRules.FormatterSupportedRules;
 import com.ingsis.snippetManager.engine.supportedRules.LintSupportedRules;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Translates the platform rules into the config file PrintScript's
- * FormatService / LintService read (YamlFormatRulesLoader /
- * YamlScaRulesLoader). JSON is valid YAML, so we serialize with Jackson. Keys
- * are the same ones the PrintScript TCK uses.
+ * Writes the user's active rules as the config file PrintScript's FormatService
+ * / LintService read (YamlFormatRulesLoader / YamlScaRulesLoader). The rules
+ * already use PrintScript's keys, and JSON is valid YAML, so they are
+ * serialized as they come.
  */
 final class PrintScriptRules {
 
@@ -23,29 +22,11 @@ final class PrintScriptRules {
     }
 
     static InputStream formatConfig(FormatterSupportedRules rules) {
-        if (rules == null) {
-            return null;
-        }
-        Map<String, Object> config = new LinkedHashMap<>();
-        config.put("enforce-spacing-before-colon-in-declaration", rules.hasPreAscriptionSpace());
-        config.put("enforce-spacing-after-colon-in-declaration", rules.hasPostAscriptionSpace());
-        config.put("enforce-spacing-around-equals", rules.isAssignationSpaced());
-        config.put("indent-inside-if", rules.indentationInsideConditionals());
-        config.put("line-breaks-after-println", rules.printlnSeparationLines());
-        return toStream(config);
+        return rules == null ? null : toStream(rules.config());
     }
 
     static InputStream lintConfig(LintSupportedRules rules) {
-        if (rules == null) {
-            return null;
-        }
-        Map<String, Object> config = new LinkedHashMap<>();
-        config.put("mandatory-variable-or-literal-in-println", rules.mandatoryVariableOrLiteralInPrintln());
-        config.put("mandatory-variable-or-literal-in-readInput", rules.mandatoryVariableOrLiteralInReadInput());
-        if (rules.identifierFormat() != null && !rules.identifierFormat().isBlank()) {
-            config.put("identifier_format", rules.identifierFormat());
-        }
-        return toStream(config);
+        return rules == null ? null : toStream(rules.config());
     }
 
     private static InputStream toStream(Map<String, Object> config) {

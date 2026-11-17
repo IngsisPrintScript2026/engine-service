@@ -67,7 +67,9 @@ class PrintScriptEngineTest {
 
     @Test
     void formatAppliesRules() {
-        FormatterSupportedRules rules = new FormatterSupportedRules(true, true, 4, true, 0);
+        FormatterSupportedRules rules = new FormatterSupportedRules(Map.of(
+                "enforce-spacing-before-colon-in-declaration", true, "enforce-spacing-after-colon-in-declaration", true,
+                "enforce-spacing-around-equals", true, "indent-inside-if", 4, "line-breaks-after-println", 0));
 
         Result<String> formatted = engine.format("let a:number=1;", "1.0", rules);
 
@@ -77,12 +79,35 @@ class PrintScriptEngineTest {
 
     @Test
     void analyzeReportsIdentifierFormatViolations() {
-        LintSupportedRules camel = new LintSupportedRules(false, false, "camel case");
+        LintSupportedRules camel = new LintSupportedRules(Map.of("identifier_format", "camel case"));
 
         Result<String> ok = engine.analyze("let myVar: number = 1;", "1.0", camel);
         Result<String> bad = engine.analyze("let my_var: number = 1;", "1.0", camel);
 
         assertTrue(ok.isCorrect(), () -> String.valueOf(Results.errorOrNull(ok)));
         assertFalse(bad.isCorrect());
+    }
+
+    @Test
+    void formatPassesAnyPrintScriptRuleThrough() {
+        // A rule the old fixed record could not express.
+        FormatterSupportedRules rules = new FormatterSupportedRules(
+                Map.of("if-brace-below-line", true, "indent-inside-if", 2));
+
+        Result<String> formatted = engine.format("if (true) {\nprintln(1);\n}", "1.1", rules);
+
+        assertTrue(formatted.isCorrect(), () -> String.valueOf(Results.errorOrNull(formatted)));
+        assertTrue(Results.valueOrNull(formatted).contains(")\n{"), () -> Results.valueOrNull(formatted));
+    }
+
+    @Test
+    void rulesTravelAsAPlainJsonObject() throws Exception {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        LintSupportedRules rules = new LintSupportedRules(Map.of("identifier_format", "snake case"));
+
+        String json = mapper.writeValueAsString(rules);
+
+        assertEquals("{\"identifier_format\":\"snake case\"}", json);
+        assertEquals(rules, mapper.readValue(json, LintSupportedRules.class));
     }
 }
