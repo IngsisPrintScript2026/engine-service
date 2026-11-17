@@ -1,0 +1,43 @@
+package com.ingsis.snippetManager.engine;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage;
+import com.ingsis.snippetManager.engine.supportedRules.FormatterSupportedRules;
+import com.ingsis.snippetManager.intermediate.azureStorageConfig.AssetService;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.ResponseEntity;
+
+/**
+ * US #12 and #13: formatting writes the formatted copy to its own slot and
+ * never overwrites the original snippet.
+ */
+class SnippetRunnerServiceFormatTest {
+
+    @Test
+    void formatSavesToTheFormatSlotAndKeepsTheOriginal() {
+        AssetService assets = mock(AssetService.class);
+        UUID snippetId = UUID.randomUUID();
+        UUID formatId = UUID.randomUUID();
+        when(assets.getSnippet(snippetId)).thenReturn(ResponseEntity.ok("let a:number=1;"));
+        when(assets.saveSnippet(any(), anyString())).thenReturn(ResponseEntity.ok(formatId));
+        SnippetRunnerService service = new SnippetRunnerService(assets, new LanguageEngineFactory());
+
+        var result = service.format(snippetId, formatId, "1.0",
+                new FormatterSupportedRules(Map.of("enforce-spacing-around-equals", true)),
+                SupportedLanguage.PRINTSCRIPT);
+
+        assertTrue(result.isCorrect());
+        verify(assets).saveSnippet(eq(formatId), anyString());
+        verify(assets, never()).saveSnippet(eq(snippetId), anyString());
+    }
+}

@@ -53,7 +53,9 @@ public class SnippetRunnerService {
             return Result.failure("Failed to format: " + Results.errorOrNull(formatted));
         }
         logger.info("Formatted snippet {} (format request {})", snippetId, formatId);
-        return saveSnippet(snippetId, content);
+        // The formatted copy has its own slot (formatId): the original stays as
+        // written, so both can be downloaded (US #13).
+        return saveSnippet(formatId, content);
     }
 
     public Result<String> analyze(UUID snippetId, String version, LintSupportedRules rules,
