@@ -146,4 +146,26 @@ class PrintScriptEngineTest {
                         PrintScriptRules.formatConfig(
                                 new FormatterSupportedRules(Map.of("x", new Object()))));
     }
+
+    @Test
+    void knowsItsLanguageAndTheVersionsOfTheLibrary() {
+        assertEquals(
+                com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage.PRINTSCRIPT,
+                engine.language());
+        assertEquals("1.0", engine.versions().get(0));
+        assertTrue(engine.versions().contains("1.1"));
+    }
+
+    @Test
+    void readEnvOnlySeesTheRequestEnvs() {
+        var run =
+                engine.execute(
+                        "const n: string = readEnv(\"NOMBRE\");\nprintln(n);\n",
+                        "1.1",
+                        java.util.List.of(),
+                        java.util.Map.of("NOMBRE", "Ana"));
+
+        assertEquals(java.util.List.of("Ana"), run.outputs());
+        assertTrue(run.errors().isEmpty());
+    }
 }

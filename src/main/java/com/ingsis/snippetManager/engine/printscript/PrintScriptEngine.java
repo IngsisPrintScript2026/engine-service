@@ -1,55 +1,55 @@
 package com.ingsis.snippetManager.engine.printscript;
 
-import builtin.DefaultFunctionRegistry;
-import charstream.CharStream;
-import charstream.StreamCharReader;
 import com.ingsis.snippetManager.engine.ExecutionIO;
 import com.ingsis.snippetManager.engine.LanguageEngine;
 import com.ingsis.snippetManager.engine.Results;
 import com.ingsis.snippetManager.engine.dto.response.RunSnippetResponseDTO;
 import com.ingsis.snippetManager.engine.runner.CollectingEmitter;
+import com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage;
 import com.ingsis.snippetManager.engine.supportedRules.FormatterSupportedRules;
 import com.ingsis.snippetManager.engine.supportedRules.LintSupportedRules;
-import environment.Environment;
-import interpreter.DefaultInterpreter;
-import interpreter.Interpreter;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import lexer.Lexer;
+import org.springframework.stereotype.Component;
 import result.Result;
-import semantic.SemanticChecker;
-import semantic.environment.SemanticEnvironment;
+import service.ExecuteService;
+import service.ExecutionContext;
 import service.FormatService;
 import service.LintService;
 import service.ValidationService;
-import syntactic.parser.ParserFactory;
-import tokenstream.LazyTokenStream;
-import tokenstream.TokenStream;
 import version.Version;
 
 /**
  * Adapter between the platform and the PrintScript library published by
- * IngsisPrintScript2026/PrintScript. It follows the same approach as the TCK adapter
- * (printscript--tck CustomImplementationFactory): every operation delegates to the engine module
- * services (ValidationService, FormatService, LintService) and turns errors, including the JVM's,
- * into an error result instead of letting them escape.
+ * IngsisPrintScript2026/PrintScript. The service only depends on PrintScript's engine module: every
+ * operation goes through its services (ValidationService, ExecuteService, FormatService,
+ * LintService), and errors, including the JVM's, become an error result instead of escaping.
  *
- * <p>Execution is the only case that doesn't go through ExecuteService: that service always reads
- * environment variables from System.getenv, and here they have to come from the request (snippet
- * tests) without exposing the server's environment. So we build the same interpreter it builds,
- * swapping in the input and env providers.
+ * <p>Execution passes the request's envs to ExecuteService (snippet tests), so readEnv never sees
+ * the server's environment.
  *
  * <p>Stateless and thread-safe: each call builds its own pipeline (the Redis consumers run in
  * parallel).
  */
+@Component
 public class PrintScriptEngine implements LanguageEngine {
+
+    @Override
+    public SupportedLanguage language() {
+        return SupportedLanguage.PRINTSCRIPT;
+    }
+
+    /** The versions the PrintScript library understands (1.0, 1.1, 1.2...), oldest first. */
+    @Override
+    public List<String> versions() {
+        return Arrays.stream(Version.values()).map(Version::label).toList();
+    }
 
     @Override
     public Result<String> validate(String code, String version) {
@@ -79,10 +79,7 @@ public class PrintScriptEngine implements LanguageEngine {
     @Override
     public List<String> execute(String code, String version, ExecutionIO io) {
         try {
-            Version parsedVersion = Version.fromString(version);
-            Result<SemanticEnvironment> result =
-                    interpreter(parsedVersion, io)
-                            .interpret(tokens(code), new SemanticEnvironment(), new Environment());
+            Result<String> result = new ExecuteService().interpret(context(code, version, io));
             String error = Results.errorOrNull(result);
             return error == null ? List.of() : List.of(error);
         } catch (OutOfMemoryError e) {
@@ -94,13 +91,11 @@ public class PrintScriptEngine implements LanguageEngine {
         }
     }
 
-    private static Interpreter interpreter(Version version, ExecutionIO io) {
-        Map<String, String> snippetEnv = io.envs() == null ? Map.of() : new HashMap<>(io.envs());
-        return new DefaultInterpreter(
-                ParserFactory.createParser(version),
-                new SemanticChecker(version),
-                io.output()::emit,
-                new DefaultFunctionRegistry(io.input()::readInput, snippetEnv::get));
+    /** The request's envs only: readEnv never sees the server's environment. */
+    private static ExecutionContext context(String code, String version, ExecutionIO io) {
+        Map<String, String> envs = io.envs() == null ? Map.of() : Map.copyOf(io.envs());
+        return new ExecutionContext(
+                Version.fromString(version), io.output(), io.input(), toStream(code), envs);
     }
 
     @Override
@@ -128,11 +123,6 @@ public class PrintScriptEngine implements LanguageEngine {
                                         Version.fromString(version),
                                         toStream(code),
                                         PrintScriptRules.lintConfig(rules)));
-    }
-
-    private static TokenStream tokens(String code) {
-        InputStreamReader reader = new InputStreamReader(toStream(code), StandardCharsets.UTF_8);
-        return new LazyTokenStream(new Lexer(new CharStream(new StreamCharReader(reader))));
     }
 
     private static InputStream toStream(String code) {

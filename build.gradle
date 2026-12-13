@@ -52,18 +52,13 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    // Swagger UI: /swagger-ui/index.html (behind the proxy: /engine/swagger-ui/index.html)
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17'
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 
-    // PrintScript modules (published by IngsisPrintScript2026/PrintScript as org.example:<module>).
-    // They are declared one by one because each module publishes its siblings as runtime-only.
+    // PrintScript: only its engine module. It runs everything (validate, execute, format, lint)
+    // and brings the rest of the modules transitively (common, parser and interpreter as API).
     implementation "org.example:com.ingsis.engine:${printscriptVersion}"
-    implementation "org.example:com.ingsis.common:${printscriptVersion}"
-    implementation "org.example:com.ingsis.charstream:${printscriptVersion}"
-    implementation "org.example:com.ingsis.lexer:${printscriptVersion}"
-    implementation "org.example:com.ingsis.parser:${printscriptVersion}"
-    implementation "org.example:com.ingsis.interpreter:${printscriptVersion}"
-    implementation "org.example:com.ingsis.formatter:${printscriptVersion}"
-    implementation "org.example:com.ingsis.sca:${printscriptVersion}"
 
     implementation 'org.austral.ingsis:redis-streams-mvc:0.1.13'
 
