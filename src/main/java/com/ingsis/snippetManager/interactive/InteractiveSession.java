@@ -1,6 +1,7 @@
 package com.ingsis.snippetManager.interactive;
 
 import com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -12,4 +13,28 @@ public record InteractiveSession(
         SupportedLanguage language,
         String version,
         Map<String, String> envs,
-        InteractiveStatus status) {}
+        InteractiveStatus status,
+        List<String> scriptedInputs) {
+
+    /** An interactive session: the inputs come from the user. */
+    public InteractiveSession(
+            String id,
+            String owner,
+            UUID snippetId,
+            SupportedLanguage language,
+            String version,
+            Map<String, String> envs,
+            InteractiveStatus status) {
+        this(id, owner, snippetId, language, version, envs, status, null);
+    }
+
+    public InteractiveSession withStatus(InteractiveStatus newStatus) {
+        return new InteractiveSession(
+                id, owner, snippetId, language, version, envs, newStatus, scriptedInputs);
+    }
+
+    /** A test run (US #9): readInput is answered with these inputs, without waiting. */
+    public boolean scripted() {
+        return scriptedInputs != null;
+    }
+}

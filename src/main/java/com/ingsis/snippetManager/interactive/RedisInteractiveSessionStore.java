@@ -55,6 +55,9 @@ public class RedisInteractiveSessionStore implements InteractiveSessionStore {
         meta.put("version", session.version());
         meta.put("envs", write(session.envs() == null ? Map.of() : session.envs()));
         meta.put("status", session.status().name());
+        if (session.scripted()) {
+            meta.put("inputs", write(session.scriptedInputs()));
+        }
         redis.opsForHash().putAll(key(session.id(), "meta"), meta);
         touch(session.id());
         redis.opsForSet().add(RUNNING, session.id());
@@ -76,7 +79,12 @@ public class RedisInteractiveSessionStore implements InteractiveSessionStore {
                         SupportedLanguage.valueOf((String) meta.get("language")),
                         (String) meta.get("version"),
                         envs,
-                        InteractiveStatus.valueOf((String) meta.get("status"))));
+                        InteractiveStatus.valueOf((String) meta.get("status")),
+                        scriptedInputs((String) meta.get("inputs"))));
+    }
+
+    private List<String> scriptedInputs(String json) {
+        return json == null ? null : read(json, new TypeReference<List<String>>() {});
     }
 
     @Override

@@ -46,6 +46,26 @@ class RedisInteractiveSessionStoreTest {
     }
 
     @Test
+    void keepsTheInputsOfATestRun() {
+        InteractiveSession testRun =
+                new InteractiveSession(
+                        "t1",
+                        "ana",
+                        UUID.randomUUID(),
+                        SupportedLanguage.PRINTSCRIPT,
+                        "1.1",
+                        Map.of(),
+                        InteractiveStatus.RUNNING,
+                        java.util.List.of("1", "2"));
+        store.create(testRun);
+        store.create(session);
+
+        assertEquals(java.util.List.of("1", "2"), store.find("t1").orElseThrow().scriptedInputs());
+        assertTrue(store.find("t1").orElseThrow().scripted());
+        assertFalse(store.find("s1").orElseThrow().scripted());
+    }
+
+    @Test
     void keepsEventsInOrder() {
         store.create(session);
         assertEquals(0, store.appendEvent("s1", InteractiveEventType.OUTPUT, "hola", null));

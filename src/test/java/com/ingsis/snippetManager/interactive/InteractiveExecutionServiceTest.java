@@ -64,6 +64,30 @@ class InteractiveExecutionServiceTest {
     }
 
     @Test
+    void aTestRunAnswersReadInputWithItsInputsWithoutWaitingForTheUser() {
+        InteractiveExecutionService engine = newInstance(10_000);
+        when(assets.getSnippet(any())).thenReturn(ResponseEntity.ok(GREETER));
+        // US #9: only one input; the second readInput gets "" like POST /run/test
+        String id =
+                engine.start(
+                        "user-1",
+                        new StartInteractiveRequest(
+                                UUID.randomUUID(),
+                                SupportedLanguage.PRINTSCRIPT,
+                                "1.1",
+                                Map.of(),
+                                List.of("Ana")));
+
+        List<InteractiveEvent> all =
+                waitFor(engine, id, events -> hasType(events, InteractiveEventType.FINISHED));
+
+        assertEquals(List.of("Name:", "Hi Ana", "City:", "Ana from "), outputs(all));
+        assertEquals(2, count(all, InteractiveEventType.INPUT_REQUEST));
+        assertEquals(List.of(), last(all).errors());
+        assertEquals(List.of("Ana"), store.find(id).orElseThrow().scriptedInputs());
+    }
+
+    @Test
     void engineCrashIsResumedByAnotherInstanceWithoutDuplicatingOutput() {
         InteractiveExecutionService first = newInstance(10_000);
         String id = start(first, GREETER);

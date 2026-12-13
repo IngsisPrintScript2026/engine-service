@@ -90,19 +90,24 @@ public class InteractiveExecutionService {
                     HttpStatus.BAD_REQUEST, "snippetId and language are required");
         }
         String sessionId = UUID.randomUUID().toString();
-        store.create(
-                new InteractiveSession(
-                        sessionId,
-                        owner,
-                        request.snippetId(),
-                        request.language(),
-                        request.version(),
-                        request.envs() == null ? Map.of() : request.envs(),
-                        InteractiveStatus.RUNNING));
+        store.create(newSession(sessionId, owner, request));
         if (store.tryAcquireLease(sessionId, instanceId, leaseTtl)) {
             launch(sessionId);
         }
         return sessionId;
+    }
+
+    private static InteractiveSession newSession(
+            String sessionId, String owner, StartInteractiveRequest request) {
+        return new InteractiveSession(
+                sessionId,
+                owner,
+                request.snippetId(),
+                request.language(),
+                request.version(),
+                request.envs() == null ? Map.of() : request.envs(),
+                InteractiveStatus.RUNNING,
+                request.inputs() == null ? null : List.copyOf(request.inputs()));
     }
 
     public void sendInput(String owner, String sessionId, String value) {
@@ -249,7 +254,11 @@ public class InteractiveExecutionService {
         ExecutionIO io =
                 new ExecutionIO(
                         text -> sink.emit(InteractiveEventType.OUTPUT, text, List.of()),
-                        prompt -> awaitInput(sink, prompt, inputIndex.getAndIncrement()),
+                        prompt ->
+                                session.scripted()
+                                        ? scriptedInput(
+                                                sink, session, prompt, inputIndex.getAndIncrement())
+                                        : awaitInput(sink, prompt, inputIndex.getAndIncrement()),
                         session.envs());
         return engines.getEngine(session.language()).execute(code, session.version(), io);
     }
@@ -270,6 +279,17 @@ public class InteractiveExecutionService {
         } catch (RuntimeException e) {
             logger.debug("[INTERACTIVE] Lease of {} will expire by TTL", sessionId);
         }
+    }
+
+    /**
+     * readInput of a test run (US #9): the request is still published (the UI shows the prompt),
+     * but the answer is the test's next input, or "" when they ran out, like POST /run/test.
+     */
+    private String scriptedInput(
+            SessionSink sink, InteractiveSession session, String prompt, int index) {
+        sink.emit(InteractiveEventType.INPUT_REQUEST, prompt, List.of());
+        List<String> inputs = session.scriptedInputs();
+        return index < inputs.size() ? inputs.get(index) : "";
     }
 
     /** readInput: publishes the request and blocks the session thread until the input arrives. */
