@@ -4,4 +4,6 @@
         "https://checkstyle.org/dtds/suppressions_1_2.dtd">
 <suppressions>
     <suppress checks="MethodLength" files=".*Test\.java"/>
+    <!-- Doble de Redis para los tests: cada método solo declara stubs de Mockito. -->
+    <suppress checks="MethodLength" files="FakeRedis\.java"/>
 </suppressions>
