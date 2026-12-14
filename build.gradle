@@ -78,8 +78,8 @@ dependencies {
    ======================= */
 
 // The parser version is resolved at build time ("latest.release"), so it is
-// written into a resource: the engine announces it and the snippet service
-// revalidates every snippet when it changes.
+// written into a resource: the engine publishes it at startup and the snippet
+// service revalidates every snippet when it is new.
 def printscriptVersionDir = layout.buildDirectory.dir("generated/printscript")
 
 tasks.register("printscriptVersionFile") {

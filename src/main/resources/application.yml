@@ -57,6 +57,7 @@ redis:
     formatResult: ${REDIS_STREAM_RESULT_FORMAT_KEY}
     testRequest: ${REDIS_STREAM_REQUEST_TEST_KEY}
     testResult: ${REDIS_STREAM_RESULT_TEST_KEY}
+    parserVersion: ${REDIS_STREAM_PARSER_VERSION_KEY:parser-version}
   groups:
     lint: ${REDIS_GROUP_LINT_KEY}
     format: ${REDIS_GROUP_FORMAT_KEY}
@@ -68,10 +69,6 @@ inbox:
   stale-after-seconds: ${INBOX_STALE_AFTER_SECONDS:120}
   recovery-delay-ms: ${INBOX_RECOVERY_DELAY_MS:30000}
   processed-ttl-hours: ${INBOX_PROCESSED_TTL_HOURS:24}
-
-# Where the engine announces the parser version it runs (read by the snippet service)
-parser:
-  version-key: ${PARSER_VERSION_KEY:printscript:parser-version}
 
 bucket:
   url: ${BUCKET_URL}
