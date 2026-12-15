@@ -1,13 +1,12 @@
 package com.ingsis.snippetManager.inbox;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ingsis.snippetManager.engine.SnippetRunnerService;
-import com.ingsis.snippetManager.engine.dto.request.FormatRequestDTO;
-import com.ingsis.snippetManager.redis.dto.format.FormatRequestEvent;
-import com.ingsis.snippetManager.redis.dto.format.FormatResultEvent;
-import com.ingsis.snippetManager.redis.dto.format.FormatStatus;
-import com.ingsis.snippetManager.redis.resultProducer.FormatResultProducer;
-import com.ingsis.snippetManager.status.SnippetStatusService;
+import com.ingsis.snippetManager.dto.event.format.FormatRequestEvent;
+import com.ingsis.snippetManager.dto.event.format.FormatResultEvent;
+import com.ingsis.snippetManager.dto.event.format.FormatStatus;
+import com.ingsis.snippetManager.dto.request.FormatRequestDTO;
+import com.ingsis.snippetManager.messaging.producer.FormatResultProducer;
+import com.ingsis.snippetManager.service.SnippetRunnerService;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,17 +21,14 @@ public class FormatInboxHandler implements InboxHandler {
 
     private final SnippetRunnerService service;
     private final FormatResultProducer producer;
-    private final SnippetStatusService statusService;
     private final ObjectMapper objectMapper;
 
     public FormatInboxHandler(
             SnippetRunnerService service,
             FormatResultProducer producer,
-            SnippetStatusService statusService,
             ObjectMapper objectMapper) {
         this.service = service;
         this.producer = producer;
-        this.statusService = statusService;
         this.objectMapper = objectMapper;
     }
 
@@ -45,7 +41,6 @@ public class FormatInboxHandler implements InboxHandler {
     public String handle(String payload) throws Exception {
         FormatRequestEvent event = objectMapper.readValue(payload, FormatRequestEvent.class);
         logger.info("[FORMAT] Processing Snippet({})", event.snippetId());
-        statusService.markFormatPending(event.snippetId());
         Result<UUID> formatted =
                 service.format(
                         new FormatRequestDTO(
@@ -59,22 +54,12 @@ public class FormatInboxHandler implements InboxHandler {
                         event.eventId(),
                         event.ownerId(),
                         event.snippetId(),
-                        record(event.snippetId(), formatted)));
-    }
-
-    private FormatStatus record(UUID snippetId, Result<UUID> formatted) {
-        if (formatted.isCorrect()) {
-            statusService.markFormatted(snippetId);
-            return FormatStatus.PASSED;
-        }
-        statusService.markFormatFailed(snippetId, "FORMAT_ERROR");
-        return FormatStatus.FAILED;
+                        formatted.isCorrect() ? FormatStatus.PASSED : FormatStatus.FAILED));
     }
 
     @Override
     public String failure(String payload, String reason) throws Exception {
         FormatRequestEvent event = objectMapper.readValue(payload, FormatRequestEvent.class);
-        statusService.markFormatFailed(event.snippetId(), reason);
         return objectMapper.writeValueAsString(
                 new FormatResultEvent(
                         event.eventId(), event.ownerId(), event.snippetId(), FormatStatus.FAILED));

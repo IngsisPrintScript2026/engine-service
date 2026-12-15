@@ -3,7 +3,7 @@ package com.ingsis.snippetManager.interactive;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage;
+import com.ingsis.snippetManager.engine.language.SupportedLanguage;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;

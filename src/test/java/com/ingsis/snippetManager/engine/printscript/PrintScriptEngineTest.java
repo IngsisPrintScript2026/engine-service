@@ -5,10 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ingsis.snippetManager.dto.response.RunSnippetResponseDTO;
 import com.ingsis.snippetManager.engine.Results;
-import com.ingsis.snippetManager.engine.dto.response.RunSnippetResponseDTO;
-import com.ingsis.snippetManager.engine.supportedRules.FormatterSupportedRules;
-import com.ingsis.snippetManager.engine.supportedRules.LintSupportedRules;
+import com.ingsis.snippetManager.engine.rules.FormatterSupportedRules;
+import com.ingsis.snippetManager.engine.rules.LintSupportedRules;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -150,7 +150,7 @@ class PrintScriptEngineTest {
     @Test
     void knowsItsLanguageAndTheVersionsOfTheLibrary() {
         assertEquals(
-                com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage.PRINTSCRIPT,
+                com.ingsis.snippetManager.engine.language.SupportedLanguage.PRINTSCRIPT,
                 engine.language());
         assertEquals("1.0", engine.versions().get(0));
         assertTrue(engine.versions().contains("1.1"));

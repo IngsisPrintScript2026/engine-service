@@ -1,8 +1,8 @@
 package com.ingsis.snippetManager.engine;
 
-import com.ingsis.snippetManager.engine.dto.response.LanguageDTO;
+import com.ingsis.snippetManager.dto.response.LanguageDTO;
+import com.ingsis.snippetManager.engine.language.SupportedLanguage;
 import com.ingsis.snippetManager.engine.printscript.PrintScriptEngine;
-import com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -42,12 +42,6 @@ public class LanguageEngineFactory {
             throw new IllegalArgumentException("Language not supported: " + language);
         }
         return engine;
-    }
-
-    /** Whether the language has an engine and the version is one of its versions. */
-    public boolean supports(SupportedLanguage language, String version) {
-        LanguageEngine engine = language == null ? null : engines.get(language);
-        return engine != null && engine.versions().contains(version);
     }
 
     /** The languages that can be used, with their file extension and versions. */

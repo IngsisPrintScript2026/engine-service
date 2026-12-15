@@ -7,40 +7,37 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ingsis.snippetManager.engine.SnippetRunnerService;
-import com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage;
-import com.ingsis.snippetManager.engine.supportedRules.FormatterSupportedRules;
-import com.ingsis.snippetManager.engine.supportedRules.LintSupportedRules;
-import com.ingsis.snippetManager.redis.dto.format.FormatRequestEvent;
-import com.ingsis.snippetManager.redis.dto.format.FormatResultEvent;
-import com.ingsis.snippetManager.redis.dto.format.FormatStatus;
-import com.ingsis.snippetManager.redis.dto.lint.LintRequestEvent;
-import com.ingsis.snippetManager.redis.dto.lint.LintResultEvent;
-import com.ingsis.snippetManager.redis.dto.lint.LintStatus;
-import com.ingsis.snippetManager.redis.resultProducer.FormatResultProducer;
-import com.ingsis.snippetManager.redis.resultProducer.LintResultProducer;
-import com.ingsis.snippetManager.status.SnippetStatusService;
+import com.ingsis.snippetManager.dto.event.format.FormatRequestEvent;
+import com.ingsis.snippetManager.dto.event.format.FormatResultEvent;
+import com.ingsis.snippetManager.dto.event.format.FormatStatus;
+import com.ingsis.snippetManager.dto.event.lint.LintRequestEvent;
+import com.ingsis.snippetManager.dto.event.lint.LintResultEvent;
+import com.ingsis.snippetManager.dto.event.lint.LintStatus;
+import com.ingsis.snippetManager.engine.language.SupportedLanguage;
+import com.ingsis.snippetManager.engine.rules.FormatterSupportedRules;
+import com.ingsis.snippetManager.engine.rules.LintSupportedRules;
+import com.ingsis.snippetManager.messaging.producer.FormatResultProducer;
+import com.ingsis.snippetManager.messaging.producer.LintResultProducer;
+import com.ingsis.snippetManager.service.SnippetRunnerService;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import result.Result;
 
-/** US #12 and #15: each inbox request is run, its status recorded and its result built. */
+/** US #12 and #15: each inbox request is run and its result built. */
 class InboxHandlersTest {
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final SnippetRunnerService runner = mock(SnippetRunnerService.class);
-    private final SnippetStatusService status = mock(SnippetStatusService.class);
     private final UUID snippet = UUID.randomUUID();
     private final UUID eventId = UUID.randomUUID();
 
     private final FormatResultProducer formatProducer = mock(FormatResultProducer.class);
     private final FormatInboxHandler format =
-            new FormatInboxHandler(runner, formatProducer, status, mapper);
+            new FormatInboxHandler(runner, formatProducer, mapper);
     private final LintResultProducer lintProducer = mock(LintResultProducer.class);
-    private final LintInboxHandler lint =
-            new LintInboxHandler(runner, lintProducer, status, mapper);
+    private final LintInboxHandler lint = new LintInboxHandler(runner, lintProducer, mapper);
 
     private String formatRequest() throws Exception {
         return mapper.writeValueAsString(
@@ -71,7 +68,6 @@ class InboxHandlersTest {
         FormatResultEvent ok =
                 mapper.readValue(format.handle(formatRequest()), FormatResultEvent.class);
         assertEquals(FormatStatus.PASSED, ok.status());
-        verify(status).markFormatted(snippet);
 
         when(runner.format(any())).thenReturn(Result.failure("roto"));
         FormatResultEvent bad =
@@ -92,7 +88,6 @@ class InboxHandlersTest {
         when(runner.analyze(any(), any(), any(), any())).thenReturn(Result.success("ok"));
         LintResultEvent ok = mapper.readValue(lint.handle(lintRequest()), LintResultEvent.class);
         assertEquals(LintStatus.PASSED, ok.status());
-        verify(status).markLinted(snippet);
 
         when(runner.analyze(any(), any(), any(), any()))
                 .thenReturn(Result.failure("my_var no es camel case\nother_var tampoco"));

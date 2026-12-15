@@ -1,13 +1,12 @@
 package com.ingsis.snippetManager.inbox;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ingsis.snippetManager.engine.SnippetRunnerService;
-import com.ingsis.snippetManager.redis.dto.lint.LintRequestEvent;
-import com.ingsis.snippetManager.redis.dto.lint.LintResultEvent;
-import com.ingsis.snippetManager.redis.dto.lint.LintStatus;
-import com.ingsis.snippetManager.redis.requestConsumer.LintRequestConsumer;
-import com.ingsis.snippetManager.redis.resultProducer.LintResultProducer;
-import com.ingsis.snippetManager.status.SnippetStatusService;
+import com.ingsis.snippetManager.dto.event.lint.LintRequestEvent;
+import com.ingsis.snippetManager.dto.event.lint.LintResultEvent;
+import com.ingsis.snippetManager.dto.event.lint.LintStatus;
+import com.ingsis.snippetManager.engine.Results;
+import com.ingsis.snippetManager.messaging.producer.LintResultProducer;
+import com.ingsis.snippetManager.service.SnippetRunnerService;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,17 +21,12 @@ public class LintInboxHandler implements InboxHandler {
 
     private final SnippetRunnerService service;
     private final LintResultProducer producer;
-    private final SnippetStatusService statusService;
     private final ObjectMapper objectMapper;
 
     public LintInboxHandler(
-            SnippetRunnerService service,
-            LintResultProducer producer,
-            SnippetStatusService statusService,
-            ObjectMapper objectMapper) {
+            SnippetRunnerService service, LintResultProducer producer, ObjectMapper objectMapper) {
         this.service = service;
         this.producer = producer;
-        this.statusService = statusService;
         this.objectMapper = objectMapper;
     }
 
@@ -45,7 +39,6 @@ public class LintInboxHandler implements InboxHandler {
     public String handle(String payload) throws Exception {
         LintRequestEvent event = objectMapper.readValue(payload, LintRequestEvent.class);
         logger.info("[LINT] Processing Snippet({})", event.snippetId());
-        statusService.markLintPending(event.snippetId());
         Result<String> response =
                 service.analyze(
                         event.snippetId(),
@@ -57,23 +50,22 @@ public class LintInboxHandler implements InboxHandler {
                         event.eventId(),
                         event.ownerId(),
                         event.snippetId(),
-                        record(event, response),
-                        LintRequestConsumer.violationsOf(response)));
+                        response.isCorrect() ? LintStatus.PASSED : LintStatus.FAILED,
+                        violationsOf(response)));
     }
 
-    private LintStatus record(LintRequestEvent event, Result<String> response) {
-        if (response.isCorrect()) {
-            statusService.markLinted(event.snippetId());
-            return LintStatus.PASSED;
+    /** One message per broken lint rule: the lines of the error (empty when it passed). */
+    static List<String> violationsOf(Result<String> response) {
+        String error = Results.errorOrNull(response);
+        if (error == null || error.isBlank()) {
+            return List.of();
         }
-        statusService.markLintFailed(event.snippetId(), "LINT_ERRORS");
-        return LintStatus.FAILED;
+        return error.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
     }
 
     @Override
     public String failure(String payload, String reason) throws Exception {
         LintRequestEvent event = objectMapper.readValue(payload, LintRequestEvent.class);
-        statusService.markLintFailed(event.snippetId(), reason);
         return objectMapper.writeValueAsString(
                 new LintResultEvent(
                         event.eventId(),

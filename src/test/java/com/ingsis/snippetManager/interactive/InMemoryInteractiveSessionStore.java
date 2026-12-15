@@ -35,7 +35,18 @@ class InMemoryInteractiveSessionStore implements InteractiveSessionStore {
 
     @Override
     public void markFinished(String sessionId) {
-        sessions.computeIfPresent(sessionId, (id, s) -> s.withStatus(InteractiveStatus.FINISHED));
+        sessions.computeIfPresent(
+                sessionId,
+                (id, s) ->
+                        new InteractiveSession(
+                                s.id(),
+                                s.owner(),
+                                s.snippetId(),
+                                s.language(),
+                                s.version(),
+                                s.envs(),
+                                InteractiveStatus.FINISHED,
+                                s.scriptedInputs()));
     }
 
     @Override

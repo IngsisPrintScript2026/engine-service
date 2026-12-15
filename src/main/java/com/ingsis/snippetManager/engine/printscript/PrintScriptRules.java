@@ -2,8 +2,8 @@ package com.ingsis.snippetManager.engine.printscript;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ingsis.snippetManager.engine.supportedRules.FormatterSupportedRules;
-import com.ingsis.snippetManager.engine.supportedRules.LintSupportedRules;
+import com.ingsis.snippetManager.engine.rules.FormatterSupportedRules;
+import com.ingsis.snippetManager.engine.rules.LintSupportedRules;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.Map;

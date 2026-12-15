@@ -1,9 +1,9 @@
 package com.ingsis.snippetManager.engine;
 
-import com.ingsis.snippetManager.engine.dto.response.RunSnippetResponseDTO;
-import com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage;
-import com.ingsis.snippetManager.engine.supportedRules.FormatterSupportedRules;
-import com.ingsis.snippetManager.engine.supportedRules.LintSupportedRules;
+import com.ingsis.snippetManager.dto.response.RunSnippetResponseDTO;
+import com.ingsis.snippetManager.engine.language.SupportedLanguage;
+import com.ingsis.snippetManager.engine.rules.FormatterSupportedRules;
+import com.ingsis.snippetManager.engine.rules.LintSupportedRules;
 import java.util.List;
 import java.util.Map;
 import result.Result;

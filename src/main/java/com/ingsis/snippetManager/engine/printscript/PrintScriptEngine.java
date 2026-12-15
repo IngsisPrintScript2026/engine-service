@@ -1,13 +1,13 @@
 package com.ingsis.snippetManager.engine.printscript;
 
+import com.ingsis.snippetManager.dto.response.RunSnippetResponseDTO;
+import com.ingsis.snippetManager.engine.CollectingEmitter;
 import com.ingsis.snippetManager.engine.ExecutionIO;
 import com.ingsis.snippetManager.engine.LanguageEngine;
 import com.ingsis.snippetManager.engine.Results;
-import com.ingsis.snippetManager.engine.dto.response.RunSnippetResponseDTO;
-import com.ingsis.snippetManager.engine.runner.CollectingEmitter;
-import com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage;
-import com.ingsis.snippetManager.engine.supportedRules.FormatterSupportedRules;
-import com.ingsis.snippetManager.engine.supportedRules.LintSupportedRules;
+import com.ingsis.snippetManager.engine.language.SupportedLanguage;
+import com.ingsis.snippetManager.engine.rules.FormatterSupportedRules;
+import com.ingsis.snippetManager.engine.rules.LintSupportedRules;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.StringWriter;

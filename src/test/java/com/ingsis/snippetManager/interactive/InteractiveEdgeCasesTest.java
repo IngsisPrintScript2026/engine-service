@@ -13,9 +13,9 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.ingsis.snippetManager.client.AssetService;
 import com.ingsis.snippetManager.engine.LanguageEngineFactory;
-import com.ingsis.snippetManager.engine.supportedLanguage.SupportedLanguage;
-import com.ingsis.snippetManager.intermediate.azureStorageConfig.AssetService;
+import com.ingsis.snippetManager.engine.language.SupportedLanguage;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;

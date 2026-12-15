@@ -1,10 +1,10 @@
 package com.ingsis.snippetManager.interactive;
 
+import com.ingsis.snippetManager.client.AssetService;
+import com.ingsis.snippetManager.dto.interactive.InteractiveEventsResponse;
+import com.ingsis.snippetManager.dto.interactive.StartInteractiveRequest;
 import com.ingsis.snippetManager.engine.ExecutionIO;
 import com.ingsis.snippetManager.engine.LanguageEngineFactory;
-import com.ingsis.snippetManager.interactive.dto.InteractiveEventsResponse;
-import com.ingsis.snippetManager.interactive.dto.StartInteractiveRequest;
-import com.ingsis.snippetManager.intermediate.azureStorageConfig.AssetService;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.time.Instant;
