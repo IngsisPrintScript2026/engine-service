@@ -9,10 +9,6 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/**
- * Every {@link LanguageEngine} bean, by the language it runs. Adding a language is adding an
- * engine: it shows up in {@link #languages()} (and so in the UI) with its versions.
- */
 @Component
 public class LanguageEngineFactory {
 
@@ -28,7 +24,6 @@ public class LanguageEngineFactory {
         }
     }
 
-    /** PrintScript only (tests and code that runs without Spring). */
     public LanguageEngineFactory() {
         this(List.of(new PrintScriptEngine()));
     }
@@ -44,7 +39,6 @@ public class LanguageEngineFactory {
         return engine;
     }
 
-    /** The languages that can be used, with their file extension and versions. */
     public List<LanguageDTO> languages() {
         return engines.values().stream().map(LanguageEngineFactory::describe).toList();
     }

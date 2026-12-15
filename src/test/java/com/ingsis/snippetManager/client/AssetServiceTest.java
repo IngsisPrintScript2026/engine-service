@@ -18,7 +18,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
-/** The engine reads and writes snippet code in the asset service. */
 class AssetServiceTest {
 
     private final RestTemplate rest = new RestTemplate();

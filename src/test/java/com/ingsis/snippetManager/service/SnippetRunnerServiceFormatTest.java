@@ -19,10 +19,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
-/**
- * US #12 and #13: formatting writes the formatted copy to its own slot and never overwrites the
- * original snippet.
- */
 class SnippetRunnerServiceFormatTest {
 
     @Test

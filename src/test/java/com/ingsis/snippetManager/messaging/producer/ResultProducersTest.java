@@ -15,7 +15,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.connection.stream.Record;
 
-/** Results go back to the snippet service through their Redis streams. */
 class ResultProducersTest {
 
     private final FakeRedis redis = new FakeRedis();

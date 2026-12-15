@@ -31,7 +31,6 @@ public class AssetService {
         this(bucketUrl, new RestTemplate());
     }
 
-    /** For tests: lets them answer the asset service calls. */
     AssetService(String bucketUrl, RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
         this.bucketUrl = bucketUrl;

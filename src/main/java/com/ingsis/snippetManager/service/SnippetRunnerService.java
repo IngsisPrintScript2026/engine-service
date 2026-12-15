@@ -60,8 +60,6 @@ public class SnippetRunnerService {
             return Result.failure("Failed to format: " + Results.errorOrNull(formatted));
         }
         logger.info("Formatted snippet {} (format request {})", snippetId, dto.formatId());
-        // The formatted copy has its own slot (formatId): the original stays as
-        // written, so both can be downloaded (US #13).
         return saveSnippet(dto.formatId(), content);
     }
 
@@ -74,10 +72,6 @@ public class SnippetRunnerService {
         return languageEngineFactory.getEngine(language).analyze(code, version, rules);
     }
 
-    /**
-     * Parser validation only (syntax + semantics), without executing the snippet. The error
-     * includes the violated rule, line and column, as US #1/#2 require.
-     */
     public Result<String> validate(UUID snippetId, SupportedLanguage language, String version) {
         String code = loadSnippet(snippetId);
         if (code == null) {

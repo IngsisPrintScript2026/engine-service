@@ -4,9 +4,6 @@ import result.CorrectResult;
 import result.IncorrectResult;
 import result.Result;
 
-/**
- * Accessors for PrintScript's sealed {@link Result} (CorrectResult#value / IncorrectResult#error).
- */
 public final class Results {
 
     private Results() {}

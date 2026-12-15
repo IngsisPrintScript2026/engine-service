@@ -10,7 +10,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Shared by several service instances in the tests, like Redis in production. */
 class InMemoryInteractiveSessionStore implements InteractiveSessionStore {
 
     private final Map<String, InteractiveSession> sessions = new ConcurrentHashMap<>();
@@ -18,7 +17,6 @@ class InMemoryInteractiveSessionStore implements InteractiveSessionStore {
     private final Map<String, List<String>> inputs = new ConcurrentHashMap<>();
     private final Map<String, String> leases = new ConcurrentHashMap<>();
 
-    /** While true, every write fails (simulates Redis being down). */
     final AtomicBoolean down = new AtomicBoolean(false);
 
     @Override
@@ -68,7 +66,7 @@ class InMemoryInteractiveSessionStore implements InteractiveSessionStore {
 
     @Override
     public List<InteractiveEvent> eventsFrom(String sessionId, long from) {
-        List<InteractiveEvent> snapshot = List.copyOf(events.get(sessionId)); // atomic, like LRANGE
+        List<InteractiveEvent> snapshot = List.copyOf(events.get(sessionId));
         return from >= snapshot.size()
                 ? List.of()
                 : new ArrayList<>(snapshot.subList((int) from, snapshot.size()));
@@ -109,7 +107,6 @@ class InMemoryInteractiveSessionStore implements InteractiveSessionStore {
         return leases.containsKey(sessionId);
     }
 
-    /** Simulates the TTL of a crashed instance's lease running out. */
     void expireLease(String sessionId) {
         leases.remove(sessionId);
     }

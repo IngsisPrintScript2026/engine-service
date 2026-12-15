@@ -21,8 +21,6 @@ java {
     }
 }
 
-// Same credential resolution as printscript--tck: -Pgpr.user/-Pgpr.key (Dockerfile),
-// -PgprUser/-PgprToken, or USERNAME/TOKEN / GITHUB_ACTOR/GITHUB_TOKEN env vars (CI).
 def gprUser = findProperty("gprUser") ?: findProperty("gpr.user") ?: System.getenv("USERNAME") ?: System.getenv("GITHUB_ACTOR")
 def gprToken = findProperty("gprToken") ?: findProperty("gpr.key") ?: System.getenv("TOKEN") ?: System.getenv("GITHUB_TOKEN")
 
@@ -46,20 +44,14 @@ repositories {
     }
 }
 
-// Newest release of PrintScript in GitHub Packages (same as the TCK);
-// pin one with -PprintscriptVersion=<version> (e.g. 1.2.3).
 def printscriptVersion = findProperty("printscriptVersion") ?: "latest.release"
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
-    // Swagger UI: /swagger-ui/index.html (behind the proxy: /engine/swagger-ui/index.html)
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17'
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 
-    // PrintScript: only its engine module. It runs everything (validate, execute, format, lint)
-    // and brings the rest of the modules transitively (common, parser and interpreter as API).
     implementation "org.example:com.ingsis.engine:${printscriptVersion}"
 
     implementation 'org.austral.ingsis:redis-streams-mvc:0.1.13'
@@ -73,13 +65,6 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-/* =======================
-   PrintScript version
-   ======================= */
-
-// The parser version is resolved at build time ("latest.release"), so it is
-// written into a resource: the engine publishes it at startup and the snippet
-// service revalidates every snippet when it is new.
 def printscriptVersionDir = layout.buildDirectory.dir("generated/printscript")
 
 tasks.register("printscriptVersionFile") {
@@ -95,10 +80,6 @@ tasks.register("printscriptVersionFile") {
 }
 
 sourceSets.main.resources.srcDir(files(printscriptVersionDir).builtBy("printscriptVersionFile"))
-
-/* =======================
-   New Relic
-   ======================= */
 
 tasks.register("downloadNewRelic", Download) {
     src "https://download.newrelic.com/newrelic/java-agent/newrelic-agent/current/newrelic-java.zip"
@@ -118,25 +99,10 @@ bootRun {
     ]
 }
 
-/* =======================
-   Tests / Coverage
-   ======================= */
-
-
-/* =======================
-   Git hooks / Quality
-   ======================= */
-
-// installGitHooks: en gradle/quality.gradle (core.hooksPath = .githooks).
 
 tasks.named("bootJar") {
     dependsOn unzipNewRelic
 }
 
-/* =======================
-   Calidad: formato, Checkstyle y cobertura >= 80 % (como PrintScript)
-   ======================= */
-
-// Sin lógica: configuración de Spring/Redis y DTOs (records).
 ext.coverageExcludes = ['**/SecurityConfig*', '**/config/**', '**/*Config.class', '**/dto/**']
 apply from: 'gradle/quality.gradle'

@@ -67,7 +67,6 @@ class InteractiveExecutionServiceTest {
     void aTestRunAnswersReadInputWithItsInputsWithoutWaitingForTheUser() {
         InteractiveExecutionService engine = newInstance(10_000);
         when(assets.getSnippet(any())).thenReturn(ResponseEntity.ok(GREETER));
-        // US #9: only one input; the second readInput gets "" like POST /run/test
         String id =
                 engine.start(
                         "user-1",
@@ -95,8 +94,6 @@ class InteractiveExecutionServiceTest {
         first.sendInput("user-1", id, "Ana");
         waitFor(first, id, events -> count(events, InteractiveEventType.INPUT_REQUEST) == 2);
 
-        // The engine goes down while the snippet waits for the 2nd input; the user
-        // answers meanwhile.
         first.shutdown();
         store.expireLease(id);
         store.addInput(id, "Rosario");
@@ -155,7 +152,7 @@ class InteractiveExecutionServiceTest {
         waitFor(engine, id, events -> hasType(events, InteractiveEventType.INPUT_REQUEST));
 
         engine.sendInput("user-1", id, "Ana", 0L);
-        engine.sendInput("user-1", id, "Ana", 0L); // retry after a lost response
+        engine.sendInput("user-1", id, "Ana", 0L);
         assertThrows(
                 ResponseStatusException.class, () -> engine.sendInput("user-1", id, "skip", 5L));
         engine.sendInput("user-1", id, "Rosario", 1L);

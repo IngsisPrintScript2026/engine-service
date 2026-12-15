@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
-/** Version of the PrintScript parser this engine was built with. */
 public final class ParserVersion {
 
     static final String RESOURCE = "/printscript-version.properties";
@@ -12,7 +11,6 @@ public final class ParserVersion {
 
     private ParserVersion() {}
 
-    /** The build writes it into a resource (see build.gradle). */
     public static String current() {
         try (InputStream in = ParserVersion.class.getResourceAsStream(RESOURCE)) {
             return read(in);
@@ -21,7 +19,6 @@ public final class ParserVersion {
         }
     }
 
-    /** The version in a properties stream, or "unknown" when it is missing or unreadable. */
     static String read(InputStream in) {
         if (in == null) {
             return UNKNOWN;

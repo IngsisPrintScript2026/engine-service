@@ -110,7 +110,6 @@ class PrintScriptEngineTest {
 
     @Test
     void formatPassesAnyPrintScriptRuleThrough() {
-        // A rule the old fixed record could not express.
         FormatterSupportedRules rules =
                 new FormatterSupportedRules(
                         Map.of("if-brace-below-line", true, "indent-inside-if", 2));

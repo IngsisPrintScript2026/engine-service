@@ -17,15 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * US #10. The session belongs to the user who started it (JWT subject).
- *
- * <pre>
- * POST /run/interactive                       → { sessionId }
- * GET  /run/interactive/{id}/events?from=N    → long polling (≤ 20 s) of events with seq ≥ N
- * POST /run/interactive/{id}/input {value}    → answers the pending readInput
- * </pre>
- */
 @RestController
 @RequestMapping("/run/interactive")
 public class InteractiveController {

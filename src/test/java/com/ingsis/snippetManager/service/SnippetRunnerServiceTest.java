@@ -23,7 +23,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
-/** Runs PrintScript on the code kept in the asset service (US #1, #9, #12-#16). */
 class SnippetRunnerServiceTest {
 
     private static final SupportedLanguage PS = SupportedLanguage.PRINTSCRIPT;

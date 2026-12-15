@@ -1,4 +1,4 @@
-package com.ingsis.snippetManager.inbox;
+package com.ingsis.snippetManager.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ingsis.snippetManager.dto.event.format.FormatRequestEvent;
@@ -6,24 +6,22 @@ import com.ingsis.snippetManager.dto.event.format.FormatResultEvent;
 import com.ingsis.snippetManager.dto.event.format.FormatStatus;
 import com.ingsis.snippetManager.dto.request.FormatRequestDTO;
 import com.ingsis.snippetManager.messaging.producer.FormatResultProducer;
-import com.ingsis.snippetManager.service.SnippetRunnerService;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import result.Result;
 
-/** Formats the snippet of a request with the owner's rules (US #12). */
 @Component
-public class FormatInboxHandler implements InboxHandler {
+public class FormatRunHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(FormatInboxHandler.class);
+    private static final Logger logger = LoggerFactory.getLogger(FormatRunHandler.class);
 
     private final SnippetRunnerService service;
     private final FormatResultProducer producer;
     private final ObjectMapper objectMapper;
 
-    public FormatInboxHandler(
+    public FormatRunHandler(
             SnippetRunnerService service,
             FormatResultProducer producer,
             ObjectMapper objectMapper) {
@@ -32,13 +30,11 @@ public class FormatInboxHandler implements InboxHandler {
         this.objectMapper = objectMapper;
     }
 
-    @Override
-    public InboxType type() {
-        return InboxType.FORMAT;
+    public void run(String payload) throws Exception {
+        producer.emit(result(payload));
     }
 
-    @Override
-    public String handle(String payload) throws Exception {
+    String result(String payload) throws Exception {
         FormatRequestEvent event = objectMapper.readValue(payload, FormatRequestEvent.class);
         logger.info("[FORMAT] Processing Snippet({})", event.snippetId());
         Result<UUID> formatted =
@@ -55,18 +51,5 @@ public class FormatInboxHandler implements InboxHandler {
                         event.ownerId(),
                         event.snippetId(),
                         formatted.isCorrect() ? FormatStatus.PASSED : FormatStatus.FAILED));
-    }
-
-    @Override
-    public String failure(String payload, String reason) throws Exception {
-        FormatRequestEvent event = objectMapper.readValue(payload, FormatRequestEvent.class);
-        return objectMapper.writeValueAsString(
-                new FormatResultEvent(
-                        event.eventId(), event.ownerId(), event.snippetId(), FormatStatus.FAILED));
-    }
-
-    @Override
-    public void publish(String result) {
-        producer.emit(result);
     }
 }

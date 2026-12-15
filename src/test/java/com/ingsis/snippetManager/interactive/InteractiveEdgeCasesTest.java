@@ -28,7 +28,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
-/** US #10: the failure paths of the interactive execution, with a store that can misbehave. */
 class InteractiveEdgeCasesTest {
 
     private static final String ASKS = "const n: string = readInput(\"N?\");\nprintln(n);\n";

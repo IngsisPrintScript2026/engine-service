@@ -14,11 +14,6 @@ import org.springframework.data.redis.connection.stream.StreamRecords;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * Publishes, once at startup, the PrintScript version this engine runs. A new package reaches the
- * engine with a new deploy; the snippet service consumes the event and revalidates every snippet
- * when the version is new to it.
- */
 @Component
 @Profile("!test")
 public class ParserVersionPublisher {

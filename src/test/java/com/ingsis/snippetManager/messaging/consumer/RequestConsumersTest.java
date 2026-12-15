@@ -1,8 +1,8 @@
 package com.ingsis.snippetManager.messaging.consumer;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
@@ -14,8 +14,8 @@ import com.ingsis.snippetManager.config.redis.StreamNames;
 import com.ingsis.snippetManager.dto.event.test.SnippetTestStatus;
 import com.ingsis.snippetManager.dto.event.test.TestRequestEvent;
 import com.ingsis.snippetManager.engine.language.SupportedLanguage;
-import com.ingsis.snippetManager.inbox.InboxProcessor;
-import com.ingsis.snippetManager.inbox.InboxType;
+import com.ingsis.snippetManager.service.FormatRunHandler;
+import com.ingsis.snippetManager.service.LintRunHandler;
 import com.ingsis.snippetManager.service.TestRunHandler;
 import com.ingsis.snippetManager.support.FakeRedis;
 import java.util.List;
@@ -27,12 +27,12 @@ import org.springframework.data.redis.connection.stream.RecordId;
 import org.springframework.data.redis.connection.stream.StreamRecords;
 import org.springframework.mock.env.MockEnvironment;
 
-/** Each request stream hands its messages to the right processor. */
 class RequestConsumersTest {
 
     private final FakeRedis redis = new FakeRedis();
     private final ObjectMapper mapper = new ObjectMapper();
-    private final InboxProcessor inbox = mock(InboxProcessor.class);
+    private final LintRunHandler lintHandler = mock(LintRunHandler.class);
+    private final FormatRunHandler formatHandler = mock(FormatRunHandler.class);
     private final StreamNames names =
             new StreamNames(
                     new MockEnvironment()
@@ -48,28 +48,32 @@ class RequestConsumersTest {
     }
 
     @Test
-    void lintAndFormatRequestsGoToTheInboxUnderTheirEventId() {
-        String eventId = UUID.randomUUID().toString();
-        new LintRequestConsumer(names, redis.template, inbox, mapper)
-                .onMessage(message("{\"eventId\":\"" + eventId + "\"}"));
-        new FormatRequestConsumer(names, redis.template, inbox, mapper)
-                .onMessage(message("{\"sin\":\"id\"}"));
-
-        verify(inbox, timeout(2000)).receive(eq(InboxType.LINT), eq(eventId), any());
-        verify(inbox, timeout(2000)).receive(eq(InboxType.FORMAT), eq("record-1-0"), any());
-        LintRequestConsumer lint = new LintRequestConsumer(names, redis.template, inbox, mapper);
+    void lintAndFormatRequestsGoToTheirHandler() throws Exception {
+        LintRequestConsumer lint = new LintRequestConsumer(names, redis.template, lintHandler);
         FormatRequestConsumer format =
-                new FormatRequestConsumer(names, redis.template, inbox, mapper);
-        org.junit.jupiter.api.Assertions.assertNotNull(lint.options());
-        org.junit.jupiter.api.Assertions.assertNotNull(format.options());
+                new FormatRequestConsumer(names, redis.template, formatHandler);
+
+        lint.onMessage(message("{\"lint\":1}"));
+        format.onMessage(message("{\"format\":1}"));
+
+        verify(lintHandler, timeout(2000)).run("{\"lint\":1}");
+        verify(formatHandler, timeout(2000)).run("{\"format\":1}");
+        assertNotNull(lint.options());
+        assertNotNull(format.options());
         lint.shutdown();
         format.shutdown();
     }
 
     @Test
-    void eventIdsFallBackToTheRecordId() {
-        assertEquals("record-1-0", InboxEventIds.of(mapper, message("no es json")));
-        assertEquals("record-1-0", InboxEventIds.of(mapper, message("{\"eventId\":null}")));
+    void aFailingRequestIsLoggedAndLeftToTheOutbox() throws Exception {
+        doThrow(new IllegalStateException("boom")).when(lintHandler).run(any());
+        doThrow(new IllegalStateException("boom")).when(formatHandler).run(any());
+
+        new LintRequestConsumer(names, redis.template, lintHandler).process(message("{}"));
+        new FormatRequestConsumer(names, redis.template, formatHandler).process(message("{}"));
+
+        verify(lintHandler).run("{}");
+        verify(formatHandler).run("{}");
     }
 
     @Test

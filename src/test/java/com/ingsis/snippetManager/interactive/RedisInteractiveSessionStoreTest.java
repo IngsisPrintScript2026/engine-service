@@ -15,7 +15,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** US #10: sessions, their events, inputs and leases survive in Redis. */
 class RedisInteractiveSessionStoreTest {
 
     private final FakeRedis redis = new FakeRedis();

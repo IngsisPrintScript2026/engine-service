@@ -24,24 +24,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * US #10: interactive execution. Each session runs on its own thread: what the snippet prints is
- * appended to the session's event queue as soon as it is evaluated, and each readInput publishes an
- * INPUT_REQUEST and blocks the thread until the user's input arrives.
- *
- * <p>Fault tolerance:
- *
- * <ul>
- *   <li>Client goes down: events stay queued; it reconnects and reads from its cursor.
- *   <li>Engine goes down: the instance that runs the session renews a lease; when it stops renewing
- *       it, {@link #recoverOrphanSessions()} (on this or another instance, once it is back up)
- *       takes the session and re-runs it with the inputs already received. PrintScript is
- *       deterministic for the same inputs and envs, so already queued events are skipped and it
- *       continues where it was left.
- *   <li>Redis goes down: the execution stops without marking the session finished, and is resumed
- *       the same way when Redis comes back.
- * </ul>
- */
 @Service
 public class InteractiveExecutionService {
 
@@ -114,11 +96,6 @@ public class InteractiveExecutionService {
         sendInput(owner, sessionId, value, null);
     }
 
-    /**
-     * index: position of this input (0-based) as counted by the client. The client retries queued
-     * inputs after a connection loss, so an index already received is ignored instead of
-     * duplicating the input. Without index it is appended.
-     */
     public synchronized void sendInput(String owner, String sessionId, String value, Long index) {
         InteractiveSession session = ownedSession(owner, sessionId);
         if (index != null) {
@@ -137,10 +114,6 @@ public class InteractiveExecutionService {
         store.addInput(sessionId, value);
     }
 
-    /**
-     * Long polling: returns as soon as there are events with seq >= from, or after {@code wait}
-     * with an empty list.
-     */
     public InteractiveEventsResponse events(
             String owner, String sessionId, long from, Duration wait) {
         ownedSession(owner, sessionId);
@@ -155,7 +128,6 @@ public class InteractiveExecutionService {
         }
     }
 
-    /** Keeps the lease of the sessions this instance is running; a lost lease stops the run. */
     @Scheduled(fixedDelayString = "${interactive.heartbeat-ms:5000}")
     public void renewLeases() {
         runningHere.forEach(
@@ -176,7 +148,6 @@ public class InteractiveExecutionService {
                 });
     }
 
-    /** Takes the unfinished sessions nobody is running (e.g. after an engine crash). */
     @Scheduled(initialDelayString = RECOVERY_INITIAL_DELAY, fixedDelayString = RECOVERY_DELAY)
     public void recoverOrphanSessions() {
         if (shuttingDown) {
@@ -204,7 +175,6 @@ public class InteractiveExecutionService {
         shuttingDown = true;
         runningHere.values().forEach(SessionSink::abort);
         executor.shutdownNow();
-        // Release now so another replica resumes them without waiting for the TTL.
         runningHere
                 .keySet()
                 .forEach(
@@ -244,7 +214,6 @@ public class InteractiveExecutionService {
         }
     }
 
-    /** Runs the snippet: outputs become events and each readInput waits for the user. */
     private List<String> execute(InteractiveSession session, SessionSink sink) {
         String code = loadCode(session);
         if (code == null) {
@@ -265,7 +234,6 @@ public class InteractiveExecutionService {
 
     private void finish(String sessionId, SessionSink sink, List<String> errors) {
         if (sink.isAborted()) {
-            // Crash, shutdown or Redis failure: the session stays RUNNING and is resumed.
             return;
         }
         sink.emit(InteractiveEventType.FINISHED, null, errors);
@@ -281,10 +249,6 @@ public class InteractiveExecutionService {
         }
     }
 
-    /**
-     * readInput of a test run (US #9): the request is still published (the UI shows the prompt),
-     * but the answer is the test's next input, or "" when they ran out, like POST /run/test.
-     */
     private String scriptedInput(
             SessionSink sink, InteractiveSession session, String prompt, int index) {
         sink.emit(InteractiveEventType.INPUT_REQUEST, prompt, List.of());
@@ -292,7 +256,6 @@ public class InteractiveExecutionService {
         return index < inputs.size() ? inputs.get(index) : "";
     }
 
-    /** readInput: publishes the request and blocks the session thread until the input arrives. */
     private String awaitInput(SessionSink sink, String prompt, int index) {
         sink.emit(InteractiveEventType.INPUT_REQUEST, prompt, List.of());
         Instant deadline = Instant.now().plus(inputTimeout);
@@ -355,17 +318,12 @@ public class InteractiveExecutionService {
         }
     }
 
-    /** Thrown inside the interpreter to stop a run that must be resumed later. */
     static final class SessionAbortedException extends RuntimeException {
         SessionAbortedException(String message, Throwable cause) {
             super(message, cause);
         }
     }
 
-    /**
-     * Writes the session events skipping the ones a previous run already queued (replay after a
-     * crash), and enforces the output limit.
-     */
     final class SessionSink {
         private final String sessionId;
         private volatile boolean aborted;

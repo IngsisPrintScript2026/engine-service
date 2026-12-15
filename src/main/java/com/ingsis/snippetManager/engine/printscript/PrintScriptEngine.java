@@ -25,18 +25,6 @@ import service.LintService;
 import service.ValidationService;
 import version.Version;
 
-/**
- * Adapter between the platform and the PrintScript library published by
- * IngsisPrintScript2026/PrintScript. The service only depends on PrintScript's engine module: every
- * operation goes through its services (ValidationService, ExecuteService, FormatService,
- * LintService), and errors, including the JVM's, become an error result instead of escaping.
- *
- * <p>Execution passes the request's envs to ExecuteService (snippet tests), so readEnv never sees
- * the server's environment.
- *
- * <p>Stateless and thread-safe: each call builds its own pipeline (the Redis consumers run in
- * parallel).
- */
 @Component
 public class PrintScriptEngine implements LanguageEngine {
 
@@ -45,7 +33,6 @@ public class PrintScriptEngine implements LanguageEngine {
         return SupportedLanguage.PRINTSCRIPT;
     }
 
-    /** The versions the PrintScript library understands (1.0, 1.1, 1.2...), oldest first. */
     @Override
     public List<String> versions() {
         return Arrays.stream(Version.values()).map(Version::label).toList();
@@ -91,7 +78,6 @@ public class PrintScriptEngine implements LanguageEngine {
         }
     }
 
-    /** The request's envs only: readEnv never sees the server's environment. */
     private static ExecutionContext context(String code, String version, ExecutionIO io) {
         Map<String, String> envs = io.envs() == null ? Map.of() : Map.copyOf(io.envs());
         return new ExecutionContext(

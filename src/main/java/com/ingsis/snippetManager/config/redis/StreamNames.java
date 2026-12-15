@@ -3,10 +3,6 @@ package com.ingsis.snippetManager.config.redis;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
-/**
- * Names of the Redis streams and consumer groups, from {@code redis.streams.*} / {@code
- * redis.groups.*}.
- */
 @Component
 public class StreamNames {
 

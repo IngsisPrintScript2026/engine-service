@@ -8,11 +8,6 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.Map;
 
-/**
- * Writes the user's active rules as the config file PrintScript's FormatService / LintService read
- * (YamlFormatRulesLoader / YamlScaRulesLoader). The rules already use PrintScript's keys, and JSON
- * is valid YAML, so they are serialized as they come.
- */
 final class PrintScriptRules {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();

@@ -24,10 +24,6 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.ZSetOperations;
 
-/**
- * A StringRedisTemplate backed by in-memory maps: enough of Redis (hashes, lists, sets, sorted
- * sets, strings) for the stores to be tested end to end without a server.
- */
 @SuppressWarnings({"unchecked", "rawtypes"})
 public final class FakeRedis {
 

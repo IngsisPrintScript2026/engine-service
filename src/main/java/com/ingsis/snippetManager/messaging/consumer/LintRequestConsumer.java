@@ -1,51 +1,46 @@
 package com.ingsis.snippetManager.messaging.consumer;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ingsis.snippetManager.config.redis.StreamNames;
-import com.ingsis.snippetManager.inbox.InboxProcessor;
-import com.ingsis.snippetManager.inbox.InboxType;
+import com.ingsis.snippetManager.service.LintRunHandler;
 import jakarta.annotation.PreDestroy;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.austral.ingsis.redis.RedisStreamConsumer;
 import org.jetbrains.annotations.NotNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.redis.connection.stream.ObjectRecord;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.stream.StreamReceiver;
 import org.springframework.stereotype.Component;
 
-/**
- * Receives the lint requests (US #15). The stream acknowledges a message as soon as it is
- * delivered, so the request is handed to the inbox, which stores it before running it: nothing is
- * lost if the engine stops in the middle.
- */
 @Component
 @Profile("!test")
 public class LintRequestConsumer extends RedisStreamConsumer<String> {
 
-    private final InboxProcessor inbox;
-    private final ObjectMapper objectMapper;
+    private static final Logger logger = LoggerFactory.getLogger(LintRequestConsumer.class);
+
+    private final LintRunHandler handler;
     private final ExecutorService executor = Executors.newFixedThreadPool(10);
 
     public LintRequestConsumer(
-            StreamNames names,
-            StringRedisTemplate redisTemplate,
-            InboxProcessor inbox,
-            ObjectMapper objectMapper) {
+            StreamNames names, StringRedisTemplate redisTemplate, LintRunHandler handler) {
         super(names.stream("lintRequest"), names.group("lint"), redisTemplate);
-        this.inbox = inbox;
-        this.objectMapper = objectMapper;
+        this.handler = handler;
     }
 
     @Override
     public void onMessage(@NotNull ObjectRecord<String, String> record) {
-        executor.submit(
-                () ->
-                        inbox.receive(
-                                InboxType.LINT,
-                                InboxEventIds.of(objectMapper, record),
-                                record.getValue()));
+        executor.submit(() -> process(record));
+    }
+
+    void process(ObjectRecord<String, String> record) {
+        try {
+            handler.run(record.getValue());
+        } catch (Exception e) {
+            logger.error("[LINT] Could not process record {}", record.getId(), e);
+        }
     }
 
     @Override

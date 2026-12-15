@@ -11,10 +11,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/**
- * Runs a test requested through Redis (US #16), records its status and publishes the result,
- * retrying the publication a few times.
- */
 @Component
 public class TestRunHandler {
 
@@ -37,7 +33,6 @@ public class TestRunHandler {
         this.retryBackoffMillis = retryBackoffMillis;
     }
 
-    /** Runs the test and returns whether it passed. */
     public SnippetTestStatus run(TestRequestEvent event) {
         UUID snippetId = event.snippetId();
         logger.info("[TEST] Processing Snippet({}) Test({})", snippetId, event.testId());

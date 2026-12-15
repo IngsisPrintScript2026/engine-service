@@ -63,18 +63,6 @@ redis:
     format: ${REDIS_GROUP_FORMAT_KEY}
     test: ${REDIS_GROUP_TEST_KEY}
 
-# Inbox of lint/format requests from the snippet service (US #12 and #15)
-inbox:
-  max-attempts: ${INBOX_MAX_ATTEMPTS:3}
-  stale-after-seconds: ${INBOX_STALE_AFTER_SECONDS:120}
-  recovery-delay-ms: ${INBOX_RECOVERY_DELAY_MS:30000}
-  processed-ttl-hours: ${INBOX_PROCESSED_TTL_HOURS:24}
-
 bucket:
   url: ${BUCKET_URL}
 
-# Swagger: relative URLs, so it works both directly and behind the reverse proxy prefix (/engine/)
-springdoc:
-  swagger-ui:
-    config-url: ../v3/api-docs/swagger-config
-    url: ../v3/api-docs

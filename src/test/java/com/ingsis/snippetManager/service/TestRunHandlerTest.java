@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** US #16: a test requested through Redis is run and its result published. */
 class TestRunHandlerTest {
 
     private final SnippetRunnerService runner = mock(SnippetRunnerService.class);

@@ -16,18 +16,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * Keys per session (all with TTL, refreshed on every write):
- *
- * <ul>
- *   <li>{@code interactive:<id>:meta} hash with the session data
- *   <li>{@code interactive:<id>:events} list of JSON events (index = seq)
- *   <li>{@code interactive:<id>:inputs} list of the inputs, in order
- *   <li>{@code interactive:<id>:lease} instance running the session
- * </ul>
- *
- * and the set {@code interactive:running} with the sessions not finished yet.
- */
 @Component
 public class RedisInteractiveSessionStore implements InteractiveSessionStore {
 

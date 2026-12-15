@@ -32,7 +32,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.Jwt;
 import result.Result;
 
-/** The engine's HTTP endpoints delegate to its services and translate their results. */
 class ControllersTest {
 
     private static final SupportedLanguage PS = SupportedLanguage.PRINTSCRIPT;

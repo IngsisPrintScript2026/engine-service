@@ -6,7 +6,6 @@ import org.springframework.data.redis.connection.stream.StreamRecords;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
-/** Sends the format results (already serialized by the inbox) back to the snippet service. */
 @Component
 public class FormatResultProducer {
 
